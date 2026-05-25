@@ -1,0 +1,3398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>99 Nights in the Forest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+    background: #02050a;
+    color: #fff;
+    font-family: 'Outfit', sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+    user-select: none;
+}
+
+/* ---- SKY & SCENE ---- */
+#scene {
+    position: fixed;
+    width: 100%; height: 100%;
+}
+
+#sky {
+    position: absolute;
+    width: 100%; height: 100%;
+}
+
+#star-canvas {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+}
+
+#moon {
+    position: absolute;
+    top: 55px; right: 130px;
+    width: 85px; height: 85px;
+    background: radial-gradient(circle at 38% 38%, #fffbe8, #ffe97a 45%, #e8c840 72%, #c8a020);
+    border-radius: 50%;
+    box-shadow: 0 0 35px rgba(255,240,100,.75), 0 0 90px rgba(255,220,50,.4), 0 0 180px rgba(255,200,0,.18);
+    animation: moonGlow 4s infinite alternate;
+}
+@keyframes moonGlow {
+    from { box-shadow: 0 0 30px rgba(255,240,100,.6), 0 0 70px rgba(255,220,50,.3); }
+    to   { box-shadow: 0 0 45px rgba(255,240,100,.9), 0 0 110px rgba(255,220,50,.55), 0 0 200px rgba(255,200,0,.22); }
+}
+
+/* ---- TREES (Parallax Background) ---- */
+.tree-layer {
+    position: absolute;
+    bottom: 0;
+    width: 120%;
+    left: -10%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-around;
+    pointer-events: none;
+    transition: transform 0.1s ease-out;
+}
+.tree { display: inline-flex; flex-direction: column; align-items: center; }
+.tree-crown { width: 0; height: 0; border-style: solid; }
+.tree-crown-mid { width: 0; height: 0; border-style: solid; margin-top: -20%; }
+.tree-trunk { background: #150a03; }
+@keyframes sway {
+    from { transform: rotate(-1.2deg); }
+    to   { transform: rotate(1.2deg); }
+}
+
+/* ---- GROUND ---- */
+#ground {
+    position: absolute;
+    bottom: 0; width: 100%; height: 90px;
+    background: linear-gradient(to top, #060f04, #0e1c08, transparent);
+}
+
+/* ---- FOG ---- */
+#fog {
+    position: absolute;
+    bottom: 0; width: 100%; height: 180px;
+    background: linear-gradient(to top, rgba(120,150,180,.2) 0%, transparent);
+    animation: fogDrift 10s ease-in-out infinite alternate;
+    pointer-events: none;
+}
+@keyframes fogDrift {
+    from { transform: translateX(-25px); opacity: .45; }
+    to   { transform: translateX(25px);  opacity: .72; }
+}
+
+/* ---- FIREFLIES ---- */
+.firefly {
+    position: absolute;
+    width: 4px; height: 4px;
+    background: #aeff66;
+    border-radius: 50%;
+    box-shadow: 0 0 6px #aeff66, 0 0 14px #88ff44;
+    animation: ffMove var(--dur) ease-in-out infinite;
+    pointer-events: none;
+}
+@keyframes ffMove {
+    0%   { transform: translate(0,0); opacity: 0; }
+    20%  { opacity: 1; }
+    50%  { transform: translate(var(--tx), var(--ty)); opacity: .85; }
+    80%  { opacity: .5; }
+    100% { transform: translate(0,0); opacity: 0; }
+}
+
+/* ---- FOREST MAP ---- */
+#map-canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 10;
+}
+
+#move-hint {
+    position: fixed;
+    bottom: 220px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(255,255,255,.15);
+    border-radius: 10px;
+    padding: 8px 18px;
+    font-size: 13px;
+    color: rgba(255,255,255,.8);
+    z-index: 110;
+    pointer-events: none;
+    transition: opacity 1s;
+    text-align: center;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+}
+
+#pickup-toast {
+    position: fixed;
+    top: 110px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid #4caf50;
+    border-radius: 12px;
+    padding: 8px 22px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #afffb0;
+    z-index: 200;
+    display: none;
+    text-align: center;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+}
+
+#danger-banner {
+    position: fixed;
+    bottom: 90px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(140,0,0,.88);
+    border: 2px solid #ff4444;
+    border-radius: 12px;
+    padding: 8px 24px;
+    font-size: 15px;
+    font-weight: 800;
+    color: #fff;
+    letter-spacing: 1px;
+    z-index: 200;
+    display: none;
+    text-align: center;
+    animation: dangerPulse .7s ease-in-out infinite alternate;
+    pointer-events: none;
+}
+@keyframes dangerPulse {
+    from { box-shadow: 0 0 10px rgba(255,0,0,.5); opacity: .85; }
+    to   { box-shadow: 0 0 28px rgba(255,0,0,1);  opacity: 1; }
+}
+
+#safe-banner {
+    position: fixed;
+    bottom: 90px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(20, 83, 45, 0.9);
+    border: 2px solid #22c55e;
+    border-radius: 12px;
+    padding: 8px 24px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #afffb0;
+    z-index: 200;
+    display: none;
+    text-align: center;
+    pointer-events: none;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+}
+
+/* ---- TOP BAR ---- */
+#top-bar {
+    position: fixed;
+    top: 0; width: 100%;
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: linear-gradient(to bottom, rgba(2, 5, 10, 0.9), transparent);
+    z-index: 100;
+}
+
+.top-left {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+#night-counter {
+    font-size: 22px;
+    font-weight: 800;
+    color: #ffd700;
+    text-shadow: 0 0 12px rgba(255,200,0,.5);
+    letter-spacing: 0.5px;
+}
+
+#time-dial {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: #afffb0;
+    text-transform: uppercase;
+}
+
+.top-center {
+    display: flex;
+    gap: 16px;
+}
+
+.resource-badge {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 12px;
+    padding: 6px 14px;
+    font-size: 16px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+}
+
+.top-right {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+
+.stat { display: flex; align-items: center; gap: 7px; font-size: 14px; }
+.bar-bg {
+    width: 115px; height: 13px;
+    background: rgba(255,255,255,.18);
+    border-radius: 7px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,.28);
+}
+.bar-fill {
+    height: 100%;
+    border-radius: 7px;
+    transition: width .2s ease;
+}
+#hp-fill   { background: linear-gradient(to right, #ef4444, #f87171); }
+#food-fill { background: linear-gradient(to right, #22c55e, #4ade80); }
+.stat-num  { font-size: 13px; font-weight: bold; min-width: 28px; }
+
+/* ---- NIGHT FLASH ---- */
+#flash {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: #000;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 300;
+    transition: opacity .45s;
+}
+
+/* ---- OVERLAY (win / lose) ---- */
+#overlay {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(2, 5, 10, 0.95);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    z-index: 400;
+    gap: 16px;
+    backdrop-filter: blur(10px);
+}
+#ov-title { font-family: 'Press Start 2P', monospace; font-size: 26px; line-height: 1.5; }
+#ov-msg   { font-size: 18px; color: #a0aec0; max-width: 500px; line-height: 1.6; }
+#ov-btn {
+    padding: 14px 40px;
+    font-size: 18px;
+    font-weight: bold;
+    background: linear-gradient(135deg, #10b981, #059669);
+    border: 1px solid #34d399;
+    border-radius: 30px;
+    color: #fff;
+    cursor: pointer;
+    margin-top: 15px;
+    transition: all .2s;
+    box-shadow: 0 6px 20px rgba(16, 185, 129, 0.3);
+}
+#ov-btn:hover {
+    transform: scale(1.05);
+    box-shadow: 0 8px 25px rgba(16, 185, 129, 0.5);
+}
+
+/* ---- NIGHT PROGRESS BAR ---- */
+#progress-bar-wrap {
+    position: fixed;
+    top: 75px; left: 50%;
+    transform: translateX(-50%);
+    width: min(420px, 80vw);
+    z-index: 100;
+    text-align: center;
+}
+#progress-bg {
+    width: 100%; height: 6px;
+    background: rgba(255,255,255,.12);
+    border-radius: 3px;
+    overflow: hidden;
+}
+#progress-fill {
+    height: 100%;
+    background: linear-gradient(to right, #3b82f6, #60a5fa);
+    border-radius: 3px;
+    transition: width .6s ease;
+}
+#progress-label { font-size: 11px; color: rgba(255,255,255,.45); margin-top: 4px; }
+
+/* ---- START SCREEN ---- */
+#start-screen {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: radial-gradient(circle at center, #0e1c38 0%, #02050a 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 500;
+}
+.start-box {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(15px);
+    border-radius: 24px;
+    padding: 40px;
+    max-width: 620px;
+    width: 90%;
+    text-align: center;
+    box-shadow: 0 25px 60px rgba(0,0,0,0.6);
+}
+.start-box h1 {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 28px;
+    color: #ffd700;
+    text-shadow: 0 0 20px rgba(255, 215, 0, 0.4);
+    margin-bottom: 6px;
+}
+.start-box h2 {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 16px;
+    color: #ef4444;
+    margin-bottom: 25px;
+}
+.instructions {
+    text-align: left;
+    background: rgba(0,0,0,0.45);
+    padding: 20px;
+    border-radius: 16px;
+    border: 1px solid rgba(255,255,255,0.06);
+    font-size: 13px;
+    line-height: 1.6;
+    color: #cbd5e1;
+    margin-bottom: 30px;
+    max-height: 280px;
+    overflow-y: auto;
+}
+.instructions p {
+    margin-bottom: 8px;
+}
+.instructions strong {
+    color: #ffd700;
+}
+#start-btn {
+    background: linear-gradient(135deg, #fbbf24, #d97706);
+    color: #000;
+    font-family: 'Outfit', sans-serif;
+    font-weight: 800;
+    font-size: 18px;
+    padding: 14px 45px;
+    border: none;
+    border-radius: 30px;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(217, 119, 6, 0.4);
+    transition: all 0.2s ease;
+}
+#start-btn:hover {
+    transform: scale(1.05);
+    box-shadow: 0 8px 25px rgba(217, 119, 6, 0.6);
+}
+
+#continue-btn {
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: #fff;
+    font-family: 'Outfit', sans-serif;
+    font-weight: 800;
+    font-size: 18px;
+    padding: 14px 45px;
+    border: none;
+    border-radius: 30px;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(5, 150, 105, 0.4);
+    transition: all 0.2s ease;
+}
+#continue-btn:hover {
+    transform: scale(1.05);
+    box-shadow: 0 8px 25px rgba(5, 150, 105, 0.6);
+}
+
+/* ---- WEAPON BAR ---- */
+#weapon-bar {
+    position: fixed;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(255,255,255,0.12);
+    backdrop-filter: blur(10px);
+    border-radius: 16px;
+    padding: 8px 12px;
+    display: none;
+    gap: 8px;
+    z-index: 100;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+}
+.weapon-slot {
+    width: 52px;
+    height: 52px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.2s ease;
+}
+.weapon-slot:hover {
+    background: rgba(255,255,255,0.08);
+    border-color: rgba(255,255,255,0.2);
+}
+.weapon-slot.active {
+    background: rgba(255, 215, 0, 0.12);
+    border-color: #ffd700;
+    box-shadow: 0 0 10px rgba(255, 215, 0, 0.25);
+}
+.weapon-slot.locked {
+    opacity: 0.25;
+    cursor: not-allowed;
+}
+.weapon-emoji {
+    font-size: 20px;
+}
+.weapon-key {
+    position: absolute;
+    bottom: 2px;
+    right: 4px;
+    font-size: 9px;
+    color: rgba(255,255,255,0.4);
+}
+
+/* ---- SHOP OVERLAY ---- */
+#shop-overlay {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.7);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 250;
+    backdrop-filter: blur(4px);
+}
+.shop-box {
+    background: rgba(15, 23, 42, 0.95);
+    border: 2px solid rgba(255, 215, 0, 0.3);
+    border-radius: 20px;
+    width: min(500px, 90vw);
+    padding: 24px;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.8), 0 0 20px rgba(255, 215, 0, 0.1);
+    color: #fff;
+}
+.shop-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+}
+.shop-header h3 {
+    font-size: 20px;
+    color: #ffd700;
+    font-weight: bold;
+}
+.close-btn {
+    background: none;
+    border: none;
+    color: #aaa;
+    font-size: 24px;
+    cursor: pointer;
+}
+.close-btn:hover { color: #fff; }
+.resources-row {
+    display: flex;
+    gap: 20px;
+    margin-bottom: 20px;
+    background: rgba(255,255,255,0.05);
+    padding: 8px 16px;
+    border-radius: 10px;
+    font-size: 15px;
+}
+.resources-row strong { color: #ffd700; }
+.shop-items {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+.shop-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 12px 16px;
+    transition: all 0.2s;
+}
+.shop-item:hover {
+    background: rgba(255,255,255,0.06);
+    border-color: rgba(255,215,0,0.25);
+}
+.item-info {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+.item-icon {
+    font-size: 28px;
+}
+.item-text {
+    display: flex;
+    flex-direction: column;
+}
+.item-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #fff;
+}
+.item-desc {
+    font-size: 11px;
+    color: rgba(255,255,255,0.55);
+    margin-top: 2px;
+}
+.buy-btn {
+    background: rgba(16, 185, 129, 0.2);
+    border: 1px solid #10b981;
+    color: #fff;
+    border-radius: 8px;
+    padding: 8px 16px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    transition: all 0.2s;
+}
+.buy-btn:hover {
+    background: #10b981;
+    color: #000;
+    box-shadow: 0 0 10px rgba(16, 185, 129, 0.4);
+}
+.buy-btn:disabled {
+    background: rgba(255,255,255,0.03);
+    border-color: rgba(255,255,255,0.08);
+    color: rgba(255,255,255,0.25);
+    cursor: not-allowed;
+    box-shadow: none;
+}
+</style>
+</head>
+<body>
+
+<!-- Scene -->
+<div id="scene">
+    <div id="sky">
+        <div id="sky-day" style="opacity: 1; background: linear-gradient(to bottom, #0c1c38 0%, #17366b 35%, #2a61ac 65%, #589ae2 100%); position: absolute; width: 100%; height: 100%; transition: opacity 3s ease-in-out;"></div>
+        <div id="sky-night" style="opacity: 0; background: linear-gradient(to bottom, #020810 0%, #070f22 35%, #0e1c38 65%, #1a1228 100%); position: absolute; width: 100%; height: 100%; transition: opacity 3s ease-in-out;"></div>
+        <div id="sky-blood" style="opacity: 0; background: linear-gradient(to bottom, #0f0101 0%, #2b0404 40%, #5a0707 75%, #1f0101 100%); position: absolute; width: 100%; height: 100%; transition: opacity 3s ease-in-out;"></div>
+    </div>
+    <canvas id="star-canvas"></canvas>
+    <div id="moon"></div>
+    <div id="tree-back"  class="tree-layer"></div>
+    <div id="tree-mid"   class="tree-layer"></div>
+    <div id="tree-front" class="tree-layer"></div>
+    <div id="ground"></div>
+    <div id="fog"></div>
+</div>
+
+<!-- Map Canvas (player + objects drawn here) -->
+<canvas id="map-canvas"></canvas>
+<div id="move-hint">🕹️ Move: WASD / Arrows | Sprint: Hold Shift<br>⚔️ Attack: Aim with Mouse & Left-Click (or Space)<br>🏕️ Stand near Campfire and press [E] to buy upgrades!</div>
+<div id="pickup-toast"></div>
+
+<!-- UI -->
+<div id="top-bar">
+    <div class="top-left">
+        <div id="night-counter">🌙 Night 1 of 99</div>
+        <div id="time-dial">🌞 Day</div>
+    </div>
+    <div class="top-center">
+        <div class="resource-badge">🪵 <span id="wood-num">0</span></div>
+        <div class="resource-badge">🪨 <span id="stone-num">0</span></div>
+    </div>
+    <div class="top-right">
+        <div class="stat">
+            ❤️
+            <div class="bar-bg"><div class="bar-fill" id="hp-fill" style="width:100%"></div></div>
+            <span class="stat-num" id="hp-num">100</span>
+        </div>
+        <div class="stat">
+            🍖
+            <div class="bar-bg"><div class="bar-fill" id="food-fill" style="width:100%"></div></div>
+            <span class="stat-num" id="food-num">100</span>
+        </div>
+    </div>
+</div>
+
+<div id="progress-bar-wrap">
+    <div id="progress-bg"><div id="progress-fill" style="width:0%"></div></div>
+    <div id="progress-label">0 / 99 nights survived</div>
+</div>
+
+<!-- Weapon Bar -->
+<div id="weapon-bar">
+    <div class="weapon-slot active" id="slot-Fists" onclick="selectWeapon('Fists')">
+        <span class="weapon-emoji">👊</span>
+        <span class="weapon-level" id="lvl-Fists" style="position: absolute; top: 2px; left: 4px; font-size: 8px; color: #ffd700; font-weight: bold;">L1</span>
+        <span class="weapon-key">1</span>
+    </div>
+    <div class="weapon-slot locked" id="slot-Sword" onclick="selectWeapon('Sword')">
+        <span class="weapon-emoji">⚔️</span>
+        <span class="weapon-level" id="lvl-Sword" style="position: absolute; top: 2px; left: 4px; font-size: 8px; color: #ffd700; font-weight: bold; display: none;">L1</span>
+        <span class="weapon-key">2</span>
+    </div>
+    <div class="weapon-slot locked" id="slot-Bow" onclick="selectWeapon('Bow')">
+        <span class="weapon-emoji">🏹</span>
+        <span class="weapon-level" id="lvl-Bow" style="position: absolute; top: 2px; left: 4px; font-size: 8px; color: #ffd700; font-weight: bold; display: none;">L1</span>
+        <span class="weapon-key">3</span>
+    </div>
+    <div class="weapon-slot locked" id="slot-MagicStaff" onclick="selectWeapon('Magic Staff')">
+        <span class="weapon-emoji">🪄</span>
+        <span class="weapon-level" id="lvl-MagicStaff" style="position: absolute; top: 2px; left: 4px; font-size: 8px; color: #ffd700; font-weight: bold; display: none;">L1</span>
+        <span class="weapon-key">4</span>
+    </div>
+    <div class="weapon-slot locked" id="slot-Shield" onclick="selectWeapon('Shield')">
+        <span class="weapon-emoji">🛡️</span>
+        <span class="weapon-level" id="lvl-Shield" style="position: absolute; top: 2px; left: 4px; font-size: 8px; color: #ffd700; font-weight: bold; display: none;">L1</span>
+        <span class="weapon-key">5</span>
+    </div>
+</div>
+
+<div id="danger-banner">🔥 DANGER! You are outside the base! 🔥</div>
+<div id="safe-banner">🔥 Base Camp — You are safe here 🔥</div>
+
+<div id="flash"></div>
+<div id="night-flash-msg" style="
+    position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+    font-family: 'Press Start 2P', monospace;
+    font-size:20px;font-weight:bold;color:#ffd700;
+    text-shadow:0 0 24px rgba(255,200,0,.9);
+    pointer-events:none;z-index:310;display:none;text-align:center;
+    background:rgba(2, 5, 10, 0.85);border:1px solid rgba(255,255,255,0.15);
+    border-radius:18px;padding:24px 38px;
+"></div>
+
+<!-- Shop Overlay -->
+<div id="shop-overlay" onclick="handleShopClick(event)">
+    <div class="shop-box">
+        <div class="shop-header">
+            <h3>🏕️ Camp Upgrade Shop</h3>
+            <button class="close-btn" onclick="toggleShop()">×</button>
+        </div>
+        <div class="resources-row">
+            <span>🪵 Wood: <strong id="shop-wood">0</strong></span>
+            <span>🪨 Stone: <strong id="shop-stone">0</strong></span>
+        </div>
+        <div class="shop-items">
+            <!-- Item 1: Refuel Campfire -->
+            <div class="shop-item">
+                <div class="item-info">
+                    <span class="item-icon">🔥</span>
+                    <div class="item-text">
+                        <span class="item-title">Refuel Campfire</span>
+                        <span class="item-desc">Restores campfire size & safe zone radius</span>
+                    </div>
+                </div>
+                <button class="buy-btn" id="btn-refuel" onclick="buyUpgrade('refuel')">Cost: 2 Wood</button>
+            </div>
+            <!-- Item 2: Upgrade Campfire -->
+            <div class="shop-item">
+                <div class="item-info">
+                    <span class="item-icon">🌟</span>
+                    <div class="item-text">
+                        <span class="item-title" id="camp-lvl-title">Upgrade Campfire (Lvl 1)</span>
+                        <span class="item-desc">Increases max safe zone size & base healing</span>
+                    </div>
+                </div>
+                <button class="buy-btn" id="btn-campLevel" onclick="buyUpgrade('campLevel')">Cost: 5 Wood</button>
+            </div>
+            <!-- Item 3: Perimeter Fence -->
+            <div class="shop-item">
+                <div class="item-info">
+                    <span class="item-icon">🚧</span>
+                    <div class="item-text">
+                        <span class="item-title">Build Perimeter Fence</span>
+                        <span class="item-desc">Blocks monsters from entering base. (<span id="fence-count">0</span>/12)</span>
+                    </div>
+                </div>
+                <button class="buy-btn" id="btn-fence" onclick="buyUpgrade('fence')">Cost: 3 Wood, 2 Stone</button>
+            </div>
+            <!-- Item 4: Guard Totem -->
+            <div class="shop-item">
+                <div class="item-info">
+                    <span class="item-icon">🗿</span>
+                    <div class="item-text">
+                        <span class="item-title">Build Guard Totem</span>
+                        <span class="item-desc">Shoots fireballs at nearby monsters. (<span id="totem-count">0</span>/3)</span>
+                    </div>
+                </div>
+                <button class="buy-btn" id="btn-totem" onclick="buyUpgrade('totem')">Cost: 8 Wood, 5 Stone</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="overlay">
+    <div id="ov-title"></div>
+    <div id="ov-msg"></div>
+    <button id="ov-btn" onclick="restartGame()">Play Again!</button>
+</div>
+
+<!-- Start Screen -->
+<div id="start-screen">
+    <div class="start-box">
+        <h1>99 Nights</h1>
+        <h2>in the Forest</h2>
+        <div class="instructions">
+            <p>🌲 <strong>Goal:</strong> Survive 99 days & nights in a spooky monster-filled forest!</p>
+            <p>🕹️ <strong>Move:</strong> WASD or Arrow Keys | <strong>Sprint:</strong> Hold Shift</p>
+            <p>⚔️ <strong>Aim & Attack:</strong> Move mouse to aim, Left-Click (or Space) to strike!</p>
+            <p>🎒 <strong>Weapons:</strong> Press [1] to [5] (or click icons) to switch weapons you find.</p>
+            <p>🪵 <strong>Forage:</strong> Gather Wood (🪵) and Stone (🪨) scattered in the woods.</p>
+            <p>🏕️ <strong>Base Defense:</strong> Press [E] inside base to buy Fences, Totems, and campfire wood!</p>
+            <p>🔴 <strong>Blood Moon (every 7th night):</strong> Red sky, hyper-aggressive monsters, but double chest loot!</p>
+        </div>
+        <!-- Cycle Configuration Dropdown -->
+        <div class="settings-panel" style="
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(15px);
+            border-radius: 16px;
+            padding: 16px 20px;
+            margin-bottom: 25px;
+            text-align: left;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            box-shadow: inset 0 0 12px rgba(255,255,255,0.02);
+        ">
+            <h3 style="font-size: 11px; color: #ffd700; font-family: 'Press Start 2P', monospace; letter-spacing: 0.5px; margin-bottom: 2px;">⚙️ Cycle Duration</h3>
+            
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+                <span style="font-size: 13px; font-weight: 600;">Day & Night Length:</span>
+                <select id="cycle-length-select" onchange="updateCyclePreset()" style="
+                    background: rgba(15, 23, 42, 0.95);
+                    border: 1px solid rgba(255, 255, 255, 0.2);
+                    border-radius: 8px;
+                    color: #fff;
+                    padding: 6px 12px;
+                    font-family: 'Outfit', sans-serif;
+                    font-size: 13px;
+                    font-weight: 600;
+                    cursor: pointer;
+                    outline: none;
+                ">
+                    <option value="15">Half (15s)</option>
+                    <option value="30" selected>Normal (30s)</option>
+                    <option value="60">Double (60s)</option>
+                    <option value="90">Triple (90s)</option>
+                </select>
+            </div>
+        </div>
+        <div class="start-buttons" style="display: flex; gap: 15px; justify-content: center; flex-wrap: wrap;">
+            <button id="start-btn" onclick="startGame(false)">NEW GAME</button>
+            <button id="continue-btn" onclick="startGame(true)" style="display: none;">CONTINUE</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ===================== STATE =====================
+let gs = {
+    started: false,
+    night: 1,
+    isNight: false,
+    cycleTime: 0, // 0 to 20 seconds
+    dayDuration: 30,
+    nightDuration: 30,
+    hp: 100,
+    food: 100,
+    wood: 0,
+    stone: 0,
+    alive: true,
+    weapons: new Set(['Fists']),
+    weaponLevels: {
+        'Fists': 1,
+        'Sword': 1,
+        'Bow': 1,
+        'Magic Staff': 1,
+        'Shield': 1
+    },
+    activeWeapon: 'Fists',
+    weaponCooldown: 0,
+    campfireFuel: 100,
+    kills: 0,
+    upgrades: {
+        campfire: 1, // lvl 1, 2, 3
+        fences: 0,
+        totems: 0
+    }
+};
+
+let audioCtx = null;
+let mouseX = window.innerWidth / 2;
+let mouseY = window.innerHeight / 2;
+let aimAngle = 0;
+
+// Entities & Particles
+let mapObjects = [];
+let monsters = [];
+let projectiles = [];
+let particles = [];
+let damageNumbers = [];
+let fences = [];
+let totems = [];
+
+let MAP_W = 2400, MAP_H = 1600;
+const TILE  = 40;
+let inBase = true;
+let dangerTime = 0;
+let lastMonsterSpawn = 0;
+
+const player = { x: MAP_W / 2, y: MAP_H / 2, size: 38, isMoving: false, faceRight: true };
+const camera  = { x: 0, y: 0 };
+const keys    = {};
+
+let BASE_X = MAP_W / 2, BASE_Y = MAP_H / 2;
+let baseRadius = 160;
+
+// Fire torches placed around base perimeter
+let BASE_FIRES = Array.from({length: 10}, (_, i) => {
+    const a = (i / 10) * Math.PI * 2;
+    return { x: BASE_X + Math.cos(a) * baseRadius, y: BASE_Y + Math.sin(a) * baseRadius };
+});
+
+const WEAPONS_CONFIG = {
+    'Fists': { damage: 6, range: 45, cooldown: 15, emoji: '👊', desc: 'Fists' },
+    'Sword': { damage: 20, range: 85, cooldown: 22, emoji: '⚔️', desc: 'Sword (Wide Slash)' },
+    'Bow': { damage: 12, range: 400, cooldown: 30, emoji: '🏹', desc: 'Bow (Long Range Arrow)' },
+    'Magic Staff': { damage: 16, range: 350, cooldown: 38, emoji: '🪄', desc: 'Staff (Homing Sparks)' },
+    'Shield': { damage: 5, range: 50, cooldown: 25, emoji: '🛡️', desc: 'Shield (Passive blocks 70% front dmg)' }
+};
+
+// ===================== STARS =====================
+function drawStars() {
+    const c = document.getElementById('star-canvas');
+    c.width = innerWidth; c.height = innerHeight;
+    const ctx = c.getContext('2d');
+    for (let i = 0; i < 220; i++) {
+        const x = Math.random() * c.width;
+        const y = Math.random() * c.height * 0.68;
+        const r = Math.random() * 1.4 + 0.3;
+        const a = 0.35 + Math.random() * 0.65;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255,252,${200 + Math.floor(Math.random()*55)},${a})`;
+        ctx.fill();
+    }
+}
+
+// ===================== TREES (Parallax) =====================
+function makeTree(height, color, lightColor) {
+    const div = document.createElement('div');
+    div.className = 'tree';
+    const w = Math.round(height * 0.52);
+    const mid = Math.round(height * 0.62);
+    const trunkH = Math.round(height * 0.28);
+    const trunkW = Math.max(7, Math.round(height * 0.07));
+    div.innerHTML = `
+        <div class="tree-crown" style="border-left:${w/2}px solid transparent;border-right:${w/2}px solid transparent;border-bottom:${mid}px solid ${color};"></div>
+        <div class="tree-crown-mid" style="border-left:${w*0.42}px solid transparent;border-right:${w*0.42}px solid transparent;border-bottom:${mid*0.72}px solid ${lightColor};margin-top:${-mid*0.45}px;"></div>
+        <div class="tree-trunk" style="width:${trunkW}px;height:${trunkH}px;border-radius:2px;"></div>`;
+    const delay = (Math.random() * 3).toFixed(2);
+    const dur   = (3 + Math.random() * 3).toFixed(2);
+    div.style.animation = `sway ${dur}s ${delay}s ease-in-out infinite alternate`;
+    div.style.transformOrigin = 'bottom center';
+    return div;
+}
+
+function buildTrees() {
+    const configs = [
+        { id:'tree-back',  n:20, hRange:[90,140],  c:'#080f05', lc:'#0c1608', op:.48 },
+        { id:'tree-mid',   n:14, hRange:[140,200],  c:'#0c1a08', lc:'#102010', op:.75 },
+        { id:'tree-front', n: 9, hRange:[200,290],  c:'#10220b', lc:'#162c10', op:1   },
+    ];
+    configs.forEach(({id, n, hRange, c, lc, op}) => {
+        const layer = document.getElementById(id);
+        layer.innerHTML = '';
+        layer.style.opacity = op;
+        const positions = [];
+        for (let i = 0; i < n; i++) positions.push(i / (n - 1));
+        positions.forEach(p => {
+            const h = hRange[0] + Math.random() * (hRange[1] - hRange[0]);
+            const t = makeTree(h, c, lc);
+            t.style.flex = `0 0 ${(100/n).toFixed(1)}%`;
+            t.style.justifyContent = 'center';
+            layer.appendChild(t);
+        });
+    });
+}
+
+function updateParallax() {
+    const dx = camera.x / (MAP_W - window.innerWidth);
+    const offsetBack = -dx * 80;
+    const offsetMid = -dx * 130;
+    const offsetFront = -dx * 180;
+    document.getElementById('tree-back').style.transform = `translateX(${offsetBack}px)`;
+    document.getElementById('tree-mid').style.transform = `translateX(${offsetMid}px)`;
+    document.getElementById('tree-front').style.transform = `translateX(${offsetFront}px)`;
+}
+
+// ===================== FIREFLIES =====================
+function spawnFireflies() {
+    const scene = document.getElementById('scene');
+    const existing = scene.querySelectorAll('.firefly');
+    existing.forEach(e => e.remove());
+    for (let i = 0; i < 18; i++) {
+        const ff = document.createElement('div');
+        ff.className = 'firefly';
+        ff.style.left = (8 + Math.random() * 84) + '%';
+        ff.style.top  = (28 + Math.random() * 52) + '%';
+        ff.style.setProperty('--dur', (3.5 + Math.random() * 5) + 's');
+        ff.style.setProperty('--tx',  (-35 + Math.random() * 70) + 'px');
+        ff.style.setProperty('--ty',  (-35 + Math.random() * 70) + 'px');
+        ff.style.animationDelay = (Math.random() * 5) + 's';
+        scene.appendChild(ff);
+    }
+}
+
+// ===================== RETRO AUDIO SYNTHESIS =====================
+function ensureAudio() {
+    if (audioCtx) return;
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    startWind();
+    // Ambient loops
+    setInterval(() => {
+        if (!gs.started || !gs.alive) return;
+        if (gs.isNight && Math.random() < 0.25) playOwl();
+        else if (gs.isNight && Math.random() < 0.15) playSpookyAmbient();
+    }, 8000);
+}
+
+function startWind() {
+    if (!audioCtx) return;
+    const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 3, audioCtx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * 0.08;
+    const src = audioCtx.createBufferSource(); src.buffer = buf; src.loop = true;
+    const lp = audioCtx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 250;
+    const gn = audioCtx.createGain(); gn.gain.value = 0.15;
+    src.connect(lp); lp.connect(gn); gn.connect(audioCtx.destination);
+    src.start();
+
+    // Wind modulation
+    setInterval(() => {
+        if (!audioCtx) return;
+        const targetFreq = 180 + Math.random() * 250;
+        const targetGain = 0.08 + Math.random() * 0.16;
+        lp.frequency.exponentialRampToValueAtTime(targetFreq, audioCtx.currentTime + 3);
+        gn.gain.linearRampToValueAtTime(targetGain, audioCtx.currentTime + 3);
+    }, 3500);
+}
+
+function playOwl() {
+    if (!audioCtx) return;
+    [0, 0.45, 0.9].forEach(t => {
+        const osc = audioCtx.createOscillator();
+        const gn  = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(200, audioCtx.currentTime + t);
+        osc.frequency.exponentialRampToValueAtTime(140, audioCtx.currentTime + t + 0.3);
+        gn.gain.setValueAtTime(0, audioCtx.currentTime + t);
+        gn.gain.linearRampToValueAtTime(0.18, audioCtx.currentTime + t + 0.05);
+        gn.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + t + 0.4);
+        osc.connect(gn); gn.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + t);
+        osc.stop(audioCtx.currentTime + t + 0.45);
+    });
+}
+
+function playSpookyAmbient() {
+    if (!audioCtx) return;
+    const f = [110, 98, 130, 85][Math.floor(Math.random() * 4)];
+    const osc = audioCtx.createOscillator();
+    const gn  = audioCtx.createGain();
+    osc.type = 'sine'; osc.frequency.value = f;
+    gn.gain.setValueAtTime(0, audioCtx.currentTime);
+    gn.gain.linearRampToValueAtTime(0.1, audioCtx.currentTime + 0.8);
+    gn.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 2.5);
+    osc.connect(gn); gn.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + 2.8);
+}
+
+function playSlashSound() {
+    if (!audioCtx) return;
+    const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.1, audioCtx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * 0.18;
+    const src = audioCtx.createBufferSource(); src.buffer = buf;
+    const lp = audioCtx.createBiquadFilter(); lp.type = 'bandpass'; lp.frequency.value = 1000;
+    const gn = audioCtx.createGain();
+    gn.gain.setValueAtTime(0.2, audioCtx.currentTime);
+    gn.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
+    src.connect(lp); lp.connect(gn); gn.connect(audioCtx.destination);
+    src.start();
+}
+
+function playShootSound() {
+    if (!audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gn = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(80, audioCtx.currentTime + 0.15);
+    gn.gain.setValueAtTime(0.15, audioCtx.currentTime);
+    gn.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.15);
+    osc.connect(gn); gn.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + 0.15);
+}
+
+function playSpellSound() {
+    if (!audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gn = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(180, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(1400, audioCtx.currentTime + 0.25);
+    gn.gain.setValueAtTime(0.12, audioCtx.currentTime);
+    gn.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25);
+    osc.connect(gn); gn.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + 0.25);
+}
+
+function playHitSound() {
+    if (!audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gn = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(160, audioCtx.currentTime);
+    osc.frequency.linearRampToValueAtTime(50, audioCtx.currentTime + 0.08);
+    gn.gain.setValueAtTime(0.18, audioCtx.currentTime);
+    gn.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
+    osc.connect(gn); gn.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + 0.08);
+}
+
+function playPlayerHitSound() {
+    if (!audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gn = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(100, audioCtx.currentTime);
+    osc.frequency.linearRampToValueAtTime(30, audioCtx.currentTime + 0.2);
+    gn.gain.setValueAtTime(0.35, audioCtx.currentTime);
+    gn.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
+    osc.connect(gn); gn.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + 0.2);
+}
+
+function playUpgradeSound() {
+    if (!audioCtx) return;
+    const notes = [261.63, 329.63, 392.00, 523.25]; // C E G C
+    notes.forEach((f, i) => {
+        const osc = audioCtx.createOscillator();
+        const gn = audioCtx.createGain();
+        osc.type = 'square';
+        osc.frequency.value = f;
+        const t = audioCtx.currentTime + i * 0.08;
+        gn.gain.setValueAtTime(0, t);
+        gn.gain.linearRampToValueAtTime(0.12, t + 0.02);
+        gn.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+        osc.connect(gn); gn.connect(audioCtx.destination);
+        osc.start(t); osc.stop(t + 0.3);
+    });
+}
+
+function playChestOpenSound() {
+    if (!audioCtx) return;
+    const notes = [392.00, 523.25, 659.25, 784.00]; // G C E G
+    notes.forEach((f, i) => {
+        const osc = audioCtx.createOscillator();
+        const gn = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = f;
+        const t = audioCtx.currentTime + i * 0.06;
+        gn.gain.setValueAtTime(0, t);
+        gn.gain.linearRampToValueAtTime(0.18, t + 0.02);
+        gn.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+        osc.connect(gn); gn.connect(audioCtx.destination);
+        osc.start(t); osc.stop(t + 0.4);
+    });
+}
+
+function playTransitionSound(toNight) {
+    if (!audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gn = audioCtx.createGain();
+    osc.type = 'sine';
+    if (toNight) {
+        osc.frequency.setValueAtTime(440, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(110, audioCtx.currentTime + 1.2);
+    } else {
+        osc.frequency.setValueAtTime(220, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 1.2);
+    }
+    gn.gain.setValueAtTime(0, audioCtx.currentTime);
+    gn.gain.linearRampToValueAtTime(0.12, audioCtx.currentTime + 0.1);
+    gn.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 1.2);
+    osc.connect(gn); gn.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + 1.3);
+}
+
+function playCollectSound() {
+    if (!audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gn = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+    osc.frequency.linearRampToValueAtTime(900, audioCtx.currentTime + 0.1);
+    gn.gain.setValueAtTime(0.15, audioCtx.currentTime);
+    gn.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1);
+    osc.connect(gn); gn.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + 0.12);
+}
+
+// ===================== UI UPDATE =====================
+function updateUI() {
+    document.getElementById('night-counter').textContent = `🌙 Night ${gs.night} of 99`;
+    const hp   = Math.max(0, Math.min(100, gs.hp));
+    const food = Math.max(0, Math.min(100, gs.food));
+    document.getElementById('hp-fill').style.width   = hp   + '%';
+    document.getElementById('food-fill').style.width = food + '%';
+    document.getElementById('hp-num').textContent    = Math.round(hp);
+    document.getElementById('food-num').textContent  = Math.round(food);
+    
+    // Resource UI
+    document.getElementById('wood-num').textContent = gs.wood;
+    document.getElementById('stone-num').textContent = gs.stone;
+
+    const survived = gs.night - 1;
+    document.getElementById('progress-fill').style.width = Math.min(100, (survived / 99) * 100) + '%';
+    document.getElementById('progress-label').textContent = `${survived} / 99 nights survived`;
+    
+    // Clock/Time dial UI
+    const dial = document.getElementById('time-dial');
+    if (gs.isNight) {
+        const isBlood = gs.night % 7 === 0;
+        dial.textContent = isBlood ? '🚨 BLOOD MOON NIGHT' : '🌙 NIGHTTIME';
+        dial.style.color = isBlood ? '#ff4444' : '#ffd700';
+    } else {
+        dial.textContent = '🌞 DAYTIME';
+        dial.style.color = '#afffb0';
+    }
+
+    // Update weapon levels in HUD
+    if (gs.weaponLevels) {
+        for (const w in gs.weaponLevels) {
+            const idName = w.replace(' ', '');
+            const lvlEl = document.getElementById(`lvl-${idName}`);
+            if (lvlEl) {
+                lvlEl.textContent = `L${gs.weaponLevels[w]}`;
+                lvlEl.style.display = gs.weapons.has(w) ? 'block' : 'none';
+            }
+        }
+    }
+}
+
+// ===================== WEAPON SELECT =====================
+function selectWeapon(w) {
+    if (!gs.weapons.has(w)) return;
+    gs.activeWeapon = w;
+    // Update active visual borders
+    document.querySelectorAll('.weapon-slot').forEach(s => s.classList.remove('active'));
+    document.getElementById(`slot-${w.replace(' ', '')}`).classList.add('active');
+    showPickupToast(`Selected ${w}!`);
+}
+
+function unlockWeapon(w) {
+    if (gs.weapons.has(w)) {
+        if (gs.weaponLevels[w] < 3) {
+            gs.weaponLevels[w]++;
+            showPickupToast(`✨ UPGRADED: ${w} is now Level ${gs.weaponLevels[w]}!`, 'rgba(217, 119, 6, 0.95)');
+            playUpgradeSound();
+            updateUI();
+            saveGame();
+        } else {
+            // Max level bonus
+            gs.hp = Math.min(100, gs.hp + 20);
+            gs.food = Math.min(100, gs.food + 25);
+            showPickupToast(`✨ Max Level ${w}! Bonus +20 HP, +25 Food`, 'rgba(16, 185, 129, 0.95)');
+            playCollectSound();
+            updateUI();
+        }
+        return;
+    }
+    gs.weapons.add(w);
+    gs.weaponLevels[w] = 1;
+    const slot = document.getElementById(`slot-${w.replace(' ', '')}`);
+    slot.classList.remove('locked');
+    selectWeapon(w);
+    playUpgradeSound();
+    saveGame();
+}
+
+// ===================== SAVE & LOAD GAME =====================
+function updateCyclePreset() {
+    const val = parseInt(document.getElementById('cycle-length-select').value);
+    gs.dayDuration = val;
+    gs.nightDuration = val;
+}
+
+function saveGame() {
+    if (!gs.alive) {
+        localStorage.removeItem('99nights_save');
+        return;
+    }
+    const saveData = {
+        gs: {
+            night: gs.night,
+            hp: gs.hp,
+            food: gs.food,
+            wood: gs.wood,
+            stone: gs.stone,
+            dayDuration: gs.dayDuration,
+            nightDuration: gs.nightDuration,
+            weapons: Array.from(gs.weapons),
+            weaponLevels: gs.weaponLevels,
+            activeWeapon: gs.activeWeapon,
+            campfireFuel: gs.campfireFuel,
+            kills: gs.kills,
+            upgrades: gs.upgrades,
+            mapW: MAP_W,
+            mapH: MAP_H,
+            baseX: BASE_X,
+            baseY: BASE_Y
+        },
+        fences: fences.map(f => ({ x: f.x, y: f.y, hp: f.hp, maxHp: f.maxHp, emoji: f.emoji, size: f.size })),
+        totems: totems.map(t => ({ x: t.x, y: t.y, emoji: t.emoji, size: t.size }))
+    };
+    localStorage.setItem('99nights_save', JSON.stringify(saveData));
+}
+
+function loadGame() {
+    const dataStr = localStorage.getItem('99nights_save');
+    if (!dataStr) return false;
+    try {
+        const saveData = JSON.parse(dataStr);
+        gs.night = saveData.gs.night;
+        gs.hp = saveData.gs.hp;
+        gs.food = saveData.gs.food;
+        gs.wood = saveData.gs.wood;
+        gs.stone = saveData.gs.stone;
+        gs.dayDuration = saveData.gs.dayDuration !== undefined ? saveData.gs.dayDuration : 30;
+        gs.nightDuration = saveData.gs.nightDuration !== undefined ? saveData.gs.nightDuration : 30;
+        gs.weapons = new Set(saveData.gs.weapons);
+        gs.weaponLevels = saveData.gs.weaponLevels || { 'Fists': 1, 'Sword': 1, 'Bow': 1, 'Magic Staff': 1, 'Shield': 1 };
+        gs.activeWeapon = saveData.gs.activeWeapon;
+        gs.campfireFuel = saveData.gs.campfireFuel;
+        gs.kills = saveData.gs.kills;
+        gs.upgrades = saveData.gs.upgrades;
+        
+        MAP_W = saveData.gs.mapW || 2400;
+        MAP_H = saveData.gs.mapH || 1600;
+        BASE_X = saveData.gs.baseX || (MAP_W / 2);
+        BASE_Y = saveData.gs.baseY || (MAP_H / 2);
+
+        // Sync start screen dropdown with loaded value
+        const select = document.getElementById('cycle-length-select');
+        if (select) {
+            select.value = gs.dayDuration.toString();
+        }
+
+        // Restore upgrades
+        baseRadius = 160 + (gs.upgrades.campfire - 1) * 60;
+        BASE_FIRES.length = 0;
+        const torchCount = 10 + (gs.upgrades.campfire - 1) * 3;
+        for (let i = 0; i < torchCount; i++) {
+            const a = (i / torchCount) * Math.PI * 2;
+            BASE_FIRES.push({ x: BASE_X + Math.cos(a) * baseRadius, y: BASE_Y + Math.sin(a) * baseRadius });
+        }
+
+        fences = (saveData.fences || []).map(f => ({
+            id: Math.random().toString(36).substr(2, 9),
+            ...f
+        }));
+        totems = (saveData.totems || []).map(t => ({
+            id: Math.random().toString(36).substr(2, 9),
+            lastShot: 0,
+            ...t
+        }));
+
+        // Unlock weapon slot visuals
+        document.querySelectorAll('.weapon-slot').forEach(s => {
+            const wName = s.id.replace('slot-', '');
+            let wKey = wName;
+            if (wName === 'MagicStaff') wKey = 'Magic Staff';
+            if (gs.weapons.has(wKey)) {
+                s.classList.remove('locked');
+            } else {
+                s.classList.add('locked');
+            }
+        });
+        
+        selectWeapon(gs.activeWeapon);
+        updateUI();
+        showPickupToast(`Adventure resumed at Night ${gs.night}! 🏕️`);
+        return true;
+    } catch (e) {
+        console.error("Failed to load save", e);
+        return false;
+    }
+}
+
+function checkSaveGame() {
+    const dataStr = localStorage.getItem('99nights_save');
+    if (dataStr) {
+        try {
+            const saveData = JSON.parse(dataStr);
+            const savedNight = saveData.gs.night;
+            const btn = document.getElementById('continue-btn');
+            if (btn) {
+                btn.textContent = `CONTINUE (NIGHT ${savedNight})`;
+                btn.style.display = 'block';
+            }
+            if (saveData.gs && saveData.gs.dayDuration !== undefined) {
+                const select = document.getElementById('cycle-length-select');
+                if (select) {
+                    select.value = saveData.gs.dayDuration.toString();
+                }
+            }
+        } catch (e) {
+            console.error("Error reading save data", e);
+        }
+    }
+}
+
+// ===================== WIN / LOSE =====================
+function showLose() {
+    gs.alive = false;
+    document.getElementById('ov-title').textContent = '💀 You did not survive...';
+    document.getElementById('ov-title').style.color = '#ff5555';
+    document.getElementById('ov-msg').textContent =
+        `You made it to Night ${gs.night} of 99. Defeated ${gs.kills} monsters. Try again!`;
+    document.getElementById('overlay').style.display = 'flex';
+    playSpookyAmbient();
+}
+
+function showWin() {
+    gs.alive = false;
+    document.getElementById('ov-title').textContent = '🏆 YOU SURVIVED 99 NIGHTS!';
+    document.getElementById('ov-title').style.color = '#ffd700';
+    document.getElementById('ov-msg').textContent =
+        `You conquered the spooky forest, defeated ${gs.kills} monsters, and survived all 99 nights! You are AMAZING!`;
+    document.getElementById('overlay').style.display = 'flex';
+    playUpgradeSound();
+}
+
+function restartGame() {
+    MAP_W = 2400;
+    MAP_H = 1600;
+    BASE_X = MAP_W / 2;
+    BASE_Y = MAP_H / 2;
+    baseRadius = 160;
+    BASE_FIRES = Array.from({length: 10}, (_, i) => {
+        const a = (i / 10) * Math.PI * 2;
+        return { x: BASE_X + Math.cos(a) * baseRadius, y: BASE_Y + Math.sin(a) * baseRadius };
+    });
+
+    const select = document.getElementById('cycle-length-select');
+    const val = select ? parseInt(select.value) : 30;
+
+    gs = {
+        started: true,
+        night: 1,
+        isNight: false,
+        cycleTime: 0,
+        dayDuration: val,
+        nightDuration: val,
+        hp: 100,
+        food: 100,
+        wood: 0,
+        stone: 0,
+        alive: true,
+        weapons: new Set(['Fists']),
+        weaponLevels: {
+            'Fists': 1,
+            'Sword': 1,
+            'Bow': 1,
+            'Magic Staff': 1,
+            'Shield': 1
+        },
+        activeWeapon: 'Fists',
+        weaponCooldown: 0,
+        campfireFuel: 100,
+        kills: 0,
+        upgrades: {
+            campfire: 1,
+            fences: 0,
+            totems: 0
+        }
+    };
+    
+    // Reset HUD slot visuals
+    document.querySelectorAll('.weapon-slot').forEach(s => {
+        if (s.id === 'slot-Fists') {
+            s.classList.remove('locked');
+            s.classList.add('active');
+        } else {
+            s.classList.add('locked');
+            s.classList.remove('active');
+        }
+    });
+
+    document.getElementById('overlay').style.display = 'none';
+    player.x = MAP_W / 2; player.y = MAP_H / 2;
+    
+    monsters = [];
+    projectiles = [];
+    particles = [];
+    damageNumbers = [];
+    fences = [];
+    totems = [];
+    
+    updateUI();
+    buildMapObjects();
+    lastTime = 0;
+    
+    // Transition back to day sky
+    document.getElementById('sky-day').style.opacity = '1';
+    document.getElementById('sky-night').style.opacity = '0';
+    document.getElementById('sky-blood').style.opacity = '0';
+}
+
+// ===================== DYNAMIC MAP EXPANSION =====================
+function expandMap(direction) {
+    const shiftAmt = 1200;
+    const isBlood = gs.night % 7 === 0;
+    const chestCount = isBlood ? 2 : 1;
+    const itemSpawnCount = 12;
+
+    if (direction === 'east') {
+        const oldW = MAP_W;
+        MAP_W += shiftAmt;
+        spawnNewAreaItems(oldW, 0, MAP_W, MAP_H, itemSpawnCount, chestCount);
+        showPickupToast("✨ Expanded East! New resources & chests found!", "rgba(16, 185, 129, 0.95)");
+        playUpgradeSound();
+    } else if (direction === 'south') {
+        const oldH = MAP_H;
+        MAP_H += shiftAmt;
+        spawnNewAreaItems(0, oldH, MAP_W, MAP_H, itemSpawnCount, chestCount);
+        showPickupToast("✨ Expanded South! New resources & chests found!", "rgba(16, 185, 129, 0.95)");
+        playUpgradeSound();
+    } else if (direction === 'west') {
+        MAP_W += shiftAmt;
+        player.x += shiftAmt;
+        BASE_X += shiftAmt;
+        camera.x += shiftAmt;
+        
+        mapObjects.forEach(o => o.x += shiftAmt);
+        monsters.forEach(m => {
+            m.x += shiftAmt;
+            if (m.tx) m.tx += shiftAmt;
+        });
+        fences.forEach(f => f.x += shiftAmt);
+        totems.forEach(t => t.x += shiftAmt);
+        projectiles.forEach(p => {
+            p.x += shiftAmt;
+            if (p.tx) p.tx += shiftAmt;
+        });
+        particles.forEach(p => p.x += shiftAmt);
+        BASE_FIRES.forEach(f => f.x += shiftAmt);
+        damageNumbers.forEach(n => n.x += shiftAmt);
+        
+        spawnNewAreaItems(0, 0, shiftAmt, MAP_H, itemSpawnCount, chestCount);
+        showPickupToast("✨ Expanded West! New resources & chests found!", "rgba(16, 185, 129, 0.95)");
+        playUpgradeSound();
+    } else if (direction === 'north') {
+        MAP_H += shiftAmt;
+        player.y += shiftAmt;
+        BASE_Y += shiftAmt;
+        camera.y += shiftAmt;
+        
+        mapObjects.forEach(o => o.y += shiftAmt);
+        monsters.forEach(m => {
+            m.y += shiftAmt;
+            if (m.ty) m.ty += shiftAmt;
+        });
+        fences.forEach(f => f.y += shiftAmt);
+        totems.forEach(t => t.y += shiftAmt);
+        projectiles.forEach(p => {
+            p.y += shiftAmt;
+            if (p.ty) p.ty += shiftAmt;
+        });
+        particles.forEach(p => p.y += shiftAmt);
+        BASE_FIRES.forEach(f => f.y += shiftAmt);
+        damageNumbers.forEach(n => n.y += shiftAmt);
+        
+        spawnNewAreaItems(0, 0, MAP_W, shiftAmt, itemSpawnCount, chestCount);
+        showPickupToast("✨ Expanded North! New resources & chests found!", "rgba(16, 185, 129, 0.95)");
+        playUpgradeSound();
+    }
+    saveGame();
+}
+
+function spawnNewAreaItems(x1, y1, x2, y2, itemCount, chestCount) {
+    const foodItems = ['🍖','🍎','🍇','🥕','🫐','🌽','🍓','🥜'];
+    
+    for (let i = 0; i < itemCount; i++) {
+        let type = 'food';
+        let r = Math.random();
+        let emoji = foodItems[Math.floor(Math.random() * foodItems.length)];
+        
+        if (r < 0.25) { type = 'wood'; emoji = '🪵'; }
+        else if (r < 0.45) { type = 'stone'; emoji = '🪨'; }
+        else if (r < 0.6) { type = 'heal'; emoji = '💊'; }
+        
+        mapObjects.push({
+            type, picked: false, emoji,
+            x: x1 + 50 + Math.random() * (x2 - x1 - 100),
+            y: y1 + 50 + Math.random() * (y2 - y1 - 100),
+            value: type === 'food' ? 10 + Math.floor(Math.random()*10) : (type === 'heal' ? 15 : 1),
+            size: type === 'heal' ? 26 : 28
+        });
+    }
+    
+    for (let i = 0; i < chestCount; i++) {
+        const isAncient = Math.random() < 0.35;
+        mapObjects.push({
+            type: 'encounter', used: false,
+            emoji: isAncient ? '🏺' : '📦',
+            def: isAncient ? { emoji:'🏺', hp:15, food:35, msg:'🏺 Hidden ancient chest! +15 HP, +35 food', weapon:false } :
+                             { emoji:'📦', hp:8, food:22, msg:'📦 Hidden crate! +8 HP, +22 food', weapon:false },
+            x: x1 + 100 + Math.random() * (x2 - x1 - 200),
+            y: y1 + 100 + Math.random() * (y2 - y1 - 200),
+            size: 42
+        });
+        
+        if (Math.random() < 0.25) {
+            const availableWeaps = ['Sword', 'Bow', 'Magic Staff', 'Shield'];
+            const chosen = availableWeaps[Math.floor(Math.random() * availableWeaps.length)];
+            mapObjects.push({
+                type: 'encounter', used: false,
+                emoji: chosen === 'Sword' ? '⚔️' : (chosen === 'Bow' ? '🏹' : (chosen === 'Magic Staff' ? '🪄' : '🛡️')),
+                def: { emoji: '📦', hp:0, food:0, msg: `🎁 You found a weapon chest!`, weapon: chosen },
+                x: x1 + 100 + Math.random() * (x2 - x1 - 200),
+                y: y1 + 100 + Math.random() * (y2 - y1 - 200),
+                size: 42
+            });
+        }
+    }
+}
+
+function startGame(continueSave) {
+    if (!continueSave) {
+        const select = document.getElementById('cycle-length-select');
+        const val = select ? parseInt(select.value) : 30;
+        gs.dayDuration = val;
+        gs.nightDuration = val;
+    }
+
+    gs.started = true;
+    document.getElementById('start-screen').style.display = 'none';
+    document.getElementById('weapon-bar').style.display = 'flex';
+    ensureAudio();
+    init();
+    
+    if (continueSave) {
+        loadGame();
+    } else {
+        localStorage.removeItem('99nights_save');
+        saveGame();
+    }
+}
+
+// ===================== TOAST =====================
+function showPickupToast(msg, color) {
+    const t = document.getElementById('pickup-toast');
+    t.textContent = msg;
+    t.style.background = color || 'rgba(15, 23, 42, 0.9)';
+    t.style.borderColor = color ? '#ff8888' : '#22c55e';
+    t.style.color = color ? '#ffcccc' : '#afffb0';
+    t.style.display = 'block';
+    clearTimeout(showPickupToast._t);
+    showPickupToast._t = setTimeout(() => { t.style.display = 'none'; }, 2200);
+}
+
+// ===================== ENCOUNTER DEFS =====================
+const ENCOUNTER_DEFS = [
+    { emoji:'🦉', label:'Wise Owl',      hp: 12, food:  0, msg:'🦉 The owl drops a feather charm! +12 health',   weapon: false },
+    { emoji:'🦊', label:'Friendly Fox',  hp:  6, food: 12, msg:'🦊 The fox leads you to berries! +6 health, +12 food', weapon: false },
+    { emoji:'🦌', label:'Moonlit Deer',  hp: 15, food:  0, msg:'🦌 Watching the deer fills your heart! +15 health', weapon: false },
+    { emoji:'🐺', label:'Forest Wolf',   hp: -8, food:  8, msg:'🐺 The wolf bites you but drops meat! -8 health, +8 food', weapon: false },
+    { emoji:'🦇', label:'Bat Swarm',     hp:  8, food:  0, msg:'🦇 Bats eat all the bugs! +8 health',           weapon: false },
+    { emoji:'💧', label:'Magic Stream',  hp: 18, food:  0, msg:'💧 Cool silver water heals you! +18 health',           weapon: false },
+    { emoji:'🌺', label:'Magic Clearing',hp: 20, food: 15, msg:'🌺 A magical clearing! +20 health, +15 food',    weapon: false },
+    { emoji:'⚔️', label:'Sword',         hp:  0, food:  0, msg:'⚔️ You found a SWORD! Press [2] to slash!',  weapon: 'Sword' },
+    { emoji:'🛡️', label:'Shield',        hp:  0, food:  0, msg:'🛡️ You found a SHIELD! Press [5] to block!', weapon: 'Shield' },
+    { emoji:'🏹', label:'Bow',           hp:  0, food:  0, msg:'🏹 You found a BOW! Press [3] to shoot!',   weapon: 'Bow' },
+    { emoji:'🪄', label:'Magic Staff',   hp:  0, food:  0, msg:'🪄 You found a MAGIC STAFF! Press [4] for tracking spark!', weapon: 'Magic Staff' },
+    { emoji:'🦔', label:'Hedgehog',      hp:  5, food:  4, msg:'🦔 A hedgehog! Very cute. +5 health, +4 food',  weapon: false },
+    { emoji:'🐸', label:'Frog',          hp:  4, food:  0, msg:'🐸 Lucky frog! +4 health',                      weapon: false },
+    { emoji:'🐇', label:'Bunny',         hp:  6, food:  6, msg:'🐇 A bunny hops over! +6 health, +6 food',      weapon: false },
+    { emoji:'🦝', label:'Raccoon',       hp: -5, food: 20, msg:'🦝 Raccoon steals your snack but leaves fish! -5 health, +20 food', weapon: false },
+    { emoji:'💎', label:'Gem',           hp: 25, food:  0, msg:'💎 A magic gem! Big health boost! +25 health',  weapon: false },
+    { emoji:'🌟', label:'Star',          hp: 20, food: 20, msg:'🌟 A fallen star! +20 health, +20 food',        weapon: false },
+];
+
+function buildMapObjects() {
+    mapObjects = [];
+
+    // Food pickups
+    const foodItems = ['🍖','🍎','🍇','🥕','🫐','🌽','🍓','🥜'];
+    for (let i = 0; i < 28; i++) {
+        mapObjects.push({
+            type: 'food', picked: false,
+            emoji: foodItems[Math.floor(Math.random() * foodItems.length)],
+            x: 80 + Math.random() * (MAP_W - 160),
+            y: 80 + Math.random() * (MAP_H - 160),
+            value: 8 + Math.floor(Math.random() * 12), size: 28,
+        });
+    }
+
+    // Medicine pickups
+    for (let i = 0; i < 8; i++) {
+        mapObjects.push({
+            type: 'heal', picked: false, emoji: '💊',
+            x: 80 + Math.random() * (MAP_W - 160),
+            y: 80 + Math.random() * (MAP_H - 160),
+            value: 12 + Math.floor(Math.random() * 12), size: 26,
+        });
+    }
+    
+    // Resource nodes (Wood and Stone)
+    for (let i = 0; i < 22; i++) {
+        mapObjects.push({
+            type: 'wood', picked: false, emoji: '🪵',
+            x: 80 + Math.random() * (MAP_W - 160),
+            y: 80 + Math.random() * (MAP_H - 160),
+            size: 28
+        });
+    }
+    for (let i = 0; i < 14; i++) {
+        mapObjects.push({
+            type: 'stone', picked: false, emoji: '🪨',
+            x: 80 + Math.random() * (MAP_W - 160),
+            y: 80 + Math.random() * (MAP_H - 160),
+            size: 28
+        });
+    }
+
+    // Encounters (Chests, Animals, Weapons)
+    const pool = [...ENCOUNTER_DEFS];
+    for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    pool.slice(0, 16).forEach(def => {
+        mapObjects.push({
+            type: 'encounter', used: false,
+            emoji: def.emoji, def,
+            x: 120 + Math.random() * (MAP_W - 240),
+            y: 120 + Math.random() * (MAP_H - 240),
+            size: 42,
+        });
+    });
+}
+
+function respawnItems() {
+    // Keep chest/weapon encounters, respawn basic food, medicine, and resources
+    mapObjects = mapObjects.filter(o => o.type === 'encounter' && !o.used);
+    
+    const foodItems = ['🍖','🍎','🍇','🥕','🫐','🌽','🍓','🥜'];
+    const spawnMultiplier = (gs.night % 7 === 0) ? 2 : 1; // Blood moon spawns double resource chests/items!
+
+    for (let i = 0; i < 18 * spawnMultiplier; i++) {
+        mapObjects.push({
+            type: 'food', picked: false,
+            emoji: foodItems[Math.floor(Math.random() * foodItems.length)],
+            x: 80 + Math.random() * (MAP_W - 160),
+            y: 80 + Math.random() * (MAP_H - 160),
+            value: 8 + Math.floor(Math.random() * 12), size: 28,
+        });
+    }
+    for (let i = 0; i < 6; i++) {
+        mapObjects.push({
+            type: 'heal', picked: false, emoji: '💊',
+            x: 80 + Math.random() * (MAP_W - 160),
+            y: 80 + Math.random() * (MAP_H - 160),
+            value: 10 + Math.floor(Math.random() * 12), size: 26,
+        });
+    }
+    for (let i = 0; i < 15 * spawnMultiplier; i++) {
+        mapObjects.push({
+            type: 'wood', picked: false, emoji: '🪵',
+            x: 80 + Math.random() * (MAP_W - 160),
+            y: 80 + Math.random() * (MAP_H - 160),
+            size: 28
+        });
+    }
+    for (let i = 0; i < 10 * spawnMultiplier; i++) {
+        mapObjects.push({
+            type: 'stone', picked: false, emoji: '🪨',
+            x: 80 + Math.random() * (MAP_W - 160),
+            y: 80 + Math.random() * (MAP_H - 160),
+            size: 28
+        });
+    }
+    
+    // Add 1-2 new unopened random chest encounter every day
+    if (Math.random() < 0.6) {
+        const isAncient = Math.random() < 0.3;
+        mapObjects.push({
+            type: 'encounter', used: false,
+            emoji: isAncient ? '🏺' : '📦',
+            def: isAncient ? { emoji:'🏺', hp:10, food:25, msg:'🏺 Ancient chest! +10 HP, +25 food', weapon:false } :
+                             { emoji:'📦', hp:5, food:20, msg:'📦 Loot chest! +5 HP, +20 food', weapon:false },
+            x: 120 + Math.random() * (MAP_W - 240),
+            y: 120 + Math.random() * (MAP_H - 240),
+            size: 42
+        });
+    }
+}
+
+// ===================== MONSTERS =====================
+function spawnMonster() {
+    const isBlood = gs.night % 7 === 0;
+    const maxMonsters = isBlood ? 12 + gs.night : 6 + Math.floor(gs.night / 2);
+    if (monsters.length >= maxMonsters) return;
+
+    // Spawn slightly off screen
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 500 + Math.random() * 200;
+    let mx = player.x + Math.cos(angle) * dist;
+    let my = player.y + Math.sin(angle) * dist;
+
+    // Keep within bounds
+    mx = Math.max(50, Math.min(MAP_W - 50, mx));
+    my = Math.max(50, Math.min(MAP_H - 50, my));
+
+    // Choose monster type
+    let r = Math.random();
+    let type = 'ghost';
+    let emoji = '👻';
+    let hp = 15 + gs.night;
+    let speed = 1.1 + Math.random() * 0.4;
+    let dmg = 4 + Math.floor(gs.night / 15);
+    
+    if (isBlood) {
+        // Red Crimson Beast
+        if (r < 0.4) {
+            type = 'crimson'; emoji = '👹'; hp = 50 + gs.night * 2; speed = 2.4; dmg = 12;
+        } else if (r < 0.7) {
+            type = 'wolf'; emoji = '🐺'; hp = 30 + gs.night * 1.5; speed = 2.0; dmg = 8;
+        } else {
+            type = 'ghost'; emoji = '👻'; hp = 22 + gs.night; speed = 1.3; dmg = 6;
+        }
+    } else {
+        if (r < 0.25) {
+            // Shadow Wolf
+            type = 'wolf'; emoji = '🐺'; hp = 26 + gs.night; speed = 1.7; dmg = 6;
+        } else if (r < 0.6) {
+            // Forest Bat
+            type = 'bat'; emoji = '🦇'; hp = 10 + gs.night; speed = 2.1; dmg = 3;
+        }
+    }
+
+    monsters.push({
+        id: Math.random().toString(36).substr(2, 9),
+        type,
+        emoji,
+        x: mx,
+        y: my,
+        hp,
+        maxHp: hp,
+        speed,
+        dmg,
+        size: type === 'crimson' ? 44 : 36,
+        state: 'wander',
+        tx: mx + (Math.random() - 0.5) * 300,
+        ty: my + (Math.random() - 0.5) * 300,
+        lastWander: Date.now(),
+        lastAttack: 0
+    });
+}
+
+// ===================== BASE SHOP UPGRADES =====================
+function toggleShop() {
+    const shop = document.getElementById('shop-overlay');
+    if (shop.style.display === 'flex') {
+        shop.style.display = 'none';
+    } else {
+        if (!inBase) {
+            showPickupToast("You must be at Base Camp to open the Shop!", "rgba(140, 0, 0, 0.85)");
+            return;
+        }
+        shop.style.display = 'flex';
+        updateShopUI();
+    }
+}
+
+function handleShopClick(e) {
+    if (e.target.id === 'shop-overlay') toggleShop();
+}
+
+function updateShopUI() {
+    document.getElementById('shop-wood').textContent = gs.wood;
+    document.getElementById('shop-stone').textContent = gs.stone;
+
+    // Refuel Campfire Wood Button
+    const btnRefuel = document.getElementById('btn-refuel');
+    btnRefuel.disabled = gs.wood < 2 || gs.campfireFuel >= 98;
+    btnRefuel.textContent = gs.campfireFuel >= 98 ? "Full Fuel" : "Cost: 2 Wood";
+
+    // Upgrade Campfire Level Button
+    const btnCamp = document.getElementById('btn-campLevel');
+    const campLvlTitle = document.getElementById('camp-lvl-title');
+    if (gs.upgrades.campfire >= 3) {
+        campLvlTitle.textContent = "Upgrade Campfire (Max Level)";
+        btnCamp.textContent = "MAX LEVEL";
+        btnCamp.disabled = true;
+    } else {
+        const nextLvl = gs.upgrades.campfire + 1;
+        const woodCost = nextLvl === 2 ? 5 : 10;
+        campLvlTitle.textContent = `Upgrade Campfire (Lvl ${nextLvl})`;
+        btnCamp.textContent = `Cost: ${woodCost} Wood`;
+        btnCamp.disabled = gs.wood < woodCost;
+    }
+
+    // Perimeter Fence Button
+    const btnFence = document.getElementById('btn-fence');
+    document.getElementById('fence-count').textContent = gs.upgrades.fences;
+    btnFence.disabled = gs.wood < 3 || gs.stone < 2 || gs.upgrades.fences >= 12;
+    if (gs.upgrades.fences >= 12) btnFence.textContent = "MAX FENCES";
+    else btnFence.textContent = "Cost: 3 W, 2 S";
+
+    // Guard Totem Button
+    const btnTotem = document.getElementById('btn-totem');
+    document.getElementById('totem-count').textContent = gs.upgrades.totems;
+    btnTotem.disabled = gs.wood < 8 || gs.stone < 5 || gs.upgrades.totems >= 3;
+    if (gs.upgrades.totems >= 3) btnTotem.textContent = "MAX TOTEMS";
+    else btnTotem.textContent = "Cost: 8 W, 5 S";
+}
+
+function buyUpgrade(type) {
+    if (type === 'refuel') {
+        if (gs.wood >= 2) {
+            gs.wood -= 2;
+            gs.campfireFuel = 100;
+            showPickupToast("Campfire refuelled! 🔥");
+            playUpgradeSound();
+        }
+    } else if (type === 'campLevel') {
+        const nextLvl = gs.upgrades.campfire + 1;
+        const cost = nextLvl === 2 ? 5 : 10;
+        if (gs.wood >= cost && gs.upgrades.campfire < 3) {
+            gs.wood -= cost;
+            gs.upgrades.campfire = nextLvl;
+            // Grow base camp size
+            baseRadius = 160 + (nextLvl - 1) * 60;
+            // Re-space fires around the perimeter
+            BASE_FIRES.length = 0;
+            const torchCount = 10 + (nextLvl - 1) * 3;
+            for (let i = 0; i < torchCount; i++) {
+                const a = (i / torchCount) * Math.PI * 2;
+                BASE_FIRES.push({ x: BASE_X + Math.cos(a) * baseRadius, y: BASE_Y + Math.sin(a) * baseRadius });
+            }
+            showPickupToast(`Campfire upgraded to Lvl ${nextLvl}! 🌟`);
+            playUpgradeSound();
+        }
+    } else if (type === 'fence') {
+        if (gs.wood >= 3 && gs.stone >= 2 && gs.upgrades.fences < 12) {
+            gs.wood -= 3;
+            gs.stone -= 2;
+            
+            // Find fence slot angle
+            const angle = (gs.upgrades.fences / 12) * Math.PI * 2;
+            const fx = BASE_X + Math.cos(angle) * baseRadius;
+            const fy = BASE_Y + Math.sin(angle) * baseRadius;
+            
+            fences.push({
+                id: Math.random().toString(36).substr(2, 9),
+                x: fx,
+                y: fy,
+                hp: 4,
+                maxHp: 4,
+                emoji: '🚧',
+                size: 32
+            });
+            gs.upgrades.fences = fences.length;
+            showPickupToast("Perimeter fence built! 🚧");
+            playUpgradeSound();
+        }
+    } else if (type === 'totem') {
+        if (gs.wood >= 8 && gs.stone >= 5 && gs.upgrades.totems < 3) {
+            gs.wood -= 8;
+            gs.stone -= 5;
+            
+            const angle = (gs.upgrades.totems / 3) * Math.PI * 2;
+            const tx = BASE_X + Math.cos(angle) * 70;
+            const ty = BASE_Y + Math.sin(angle) * 70;
+            
+            totems.push({
+                id: Math.random().toString(36).substr(2, 9),
+                x: tx,
+                y: ty,
+                emoji: '🗿',
+                size: 36,
+                lastShot: 0
+            });
+            gs.upgrades.totems = totems.length;
+            showPickupToast("Guard Totem online! 🗿");
+            playUpgradeSound();
+        }
+    }
+    updateShopUI();
+    updateUI();
+    saveGame();
+}
+
+// ===================== PLAYER ATTACK =====================
+function triggerPlayerAttack() {
+    if (gs.weaponCooldown > 0 || !gs.alive) return;
+    
+    const wLevel = gs.weaponLevels[gs.activeWeapon] || 1;
+    const config = WEAPONS_CONFIG[gs.activeWeapon];
+
+    if (gs.activeWeapon === 'Fists') {
+        playSlashSound();
+        projectiles.push({
+            type: 'slash',
+            x: player.x + Math.cos(aimAngle) * 20,
+            y: player.y + Math.sin(aimAngle) * 20,
+            angle: aimAngle,
+            damage: config.damage,
+            range: config.range,
+            life: 6,
+            maxLife: 6,
+            knockback: 15
+        });
+        gs.weaponCooldown = config.cooldown;
+    } else if (gs.activeWeapon === 'Sword') {
+        playSlashSound();
+        let dmg = 20 + (wLevel - 1) * 10;
+        let rng = 85 + (wLevel - 1) * 15;
+        let cd = Math.max(12, 22 - (wLevel - 1) * 3);
+        
+        projectiles.push({
+            type: 'slash',
+            x: player.x + Math.cos(aimAngle) * 22,
+            y: player.y + Math.sin(aimAngle) * 22,
+            angle: aimAngle,
+            damage: dmg,
+            range: rng,
+            life: 8,
+            maxLife: 8,
+            knockback: 35 + (wLevel - 1) * 10
+        });
+        gs.weaponCooldown = cd;
+        
+        const count = 6 + wLevel * 4;
+        const color = wLevel === 3 ? 'rgba(239, 68, 68, 0.85)' : (wLevel === 2 ? 'rgba(251, 191, 36, 0.85)' : 'rgba(255, 235, 120, 0.75)');
+        for(let i=0; i<count; i++){
+            let pa = aimAngle - 0.8 + (i/count)*1.6;
+            particles.push({
+                x: player.x + Math.cos(pa)*35,
+                y: player.y + Math.sin(pa)*35,
+                vx: Math.cos(pa)*(2 + wLevel*0.5) + (Math.random()-0.5),
+                vy: Math.sin(pa)*(2 + wLevel*0.5) + (Math.random()-0.5),
+                color: color,
+                size: 2 + Math.random()*3,
+                life: 12 + wLevel*2,
+                decay: 0.08
+            });
+        }
+    } else if (gs.activeWeapon === 'Bow') {
+        playShootSound();
+        let dmg = 12 + (wLevel - 1) * 3;
+        let cd = Math.max(18, 30 - (wLevel - 1) * 4);
+        
+        if (wLevel === 1) {
+            projectiles.push({
+                type: 'arrow',
+                x: player.x + Math.cos(aimAngle) * 20,
+                y: player.y + Math.sin(aimAngle) * 20,
+                vx: Math.cos(aimAngle) * 7.5,
+                vy: Math.sin(aimAngle) * 7.5,
+                angle: aimAngle,
+                damage: dmg,
+                life: 60,
+                size: 20
+            });
+        } else if (wLevel === 2) {
+            const spread = 0.12;
+            [-spread, spread].forEach(sa => {
+                const ang = aimAngle + sa;
+                projectiles.push({
+                    type: 'arrow',
+                    x: player.x + Math.cos(ang) * 20,
+                    y: player.y + Math.sin(ang) * 20,
+                    vx: Math.cos(ang) * 7.5,
+                    vy: Math.sin(ang) * 7.5,
+                    angle: ang,
+                    damage: dmg,
+                    life: 60,
+                    size: 20
+                });
+            });
+        } else if (wLevel === 3) {
+            const spread = 0.22;
+            [-spread, 0, spread].forEach(sa => {
+                const ang = aimAngle + sa;
+                projectiles.push({
+                    type: 'arrow',
+                    x: player.x + Math.cos(ang) * 20,
+                    y: player.y + Math.sin(ang) * 20,
+                    vx: Math.cos(ang) * 8.0,
+                    vy: Math.sin(ang) * 8.0,
+                    angle: ang,
+                    damage: dmg,
+                    life: 60,
+                    size: 20
+                });
+            });
+        }
+        gs.weaponCooldown = cd;
+    } else if (gs.activeWeapon === 'Magic Staff') {
+        playSpellSound();
+        let dmg = 16 + (wLevel - 1) * 4;
+        let cd = Math.max(22, 38 - (wLevel - 1) * 5);
+        
+        const count = wLevel;
+        for (let i = 0; i < count; i++) {
+            const ang = aimAngle + (i - (count-1)/2) * 0.35;
+            projectiles.push({
+                type: 'magic',
+                x: player.x + Math.cos(aimAngle) * 20,
+                y: player.y + Math.sin(aimAngle) * 20,
+                vx: Math.cos(ang) * 4.5,
+                vy: Math.sin(ang) * 4.5,
+                damage: dmg,
+                life: 80 + wLevel*10,
+                size: 14 + wLevel*2
+            });
+        }
+        gs.weaponCooldown = cd;
+    } else if (gs.activeWeapon === 'Shield') {
+        playHitSound();
+        let dmg = 5 + (wLevel - 1) * 5;
+        let rng = 50 + (wLevel - 1) * 12;
+        let cd = Math.max(15, 25 - (wLevel - 1) * 3);
+        const kb = 65 + (wLevel - 1) * 25;
+        
+        projectiles.push({
+            type: 'slash',
+            x: player.x + Math.cos(aimAngle) * 18,
+            y: player.y + Math.sin(aimAngle) * 18,
+            angle: aimAngle,
+            damage: dmg,
+            range: rng,
+            life: 10,
+            maxLife: 10,
+            knockback: kb
+        });
+        gs.weaponCooldown = cd;
+    }
+}
+
+// Helper to find closest monster
+function findClosestMonster(x, y, range) {
+    let closest = null;
+    let minDist = range;
+    monsters.forEach(m => {
+        const d = Math.hypot(m.x - x, m.y - y);
+        if (d < minDist) {
+            minDist = d;
+            closest = m;
+        }
+    });
+    return closest;
+}
+
+// ===================== GAME LOOPS & PROCESSORS =====================
+function advanceCycle(dt) {
+    gs.cycleTime += dt;
+    
+    if (!gs.isNight && gs.cycleTime >= gs.dayDuration) {
+        // DAY -> NIGHT transition
+        gs.isNight = true;
+        
+        // Transition skies
+        const isBlood = gs.night % 7 === 0;
+        document.getElementById('sky-day').style.opacity = '0';
+        document.getElementById('sky-night').style.opacity = isBlood ? '0' : '1';
+        document.getElementById('sky-blood').style.opacity = isBlood ? '1' : '0';
+        
+        // Announcements
+        if (isBlood) {
+            flashNight('🚨 BLOOD MOON NIGHT 👹\nMonsters are hyper-aggressive!', '#3a0000');
+            // Shake screen
+            screenShakeTime = 25;
+        } else {
+            flashNight('🌙 Night ' + gs.night + ' begins...', '#000000');
+        }
+
+        playTransitionSound(true);
+        respawnItems();
+        updateUI();
+    } else if (gs.isNight && gs.cycleTime >= (gs.dayDuration + gs.nightDuration)) {
+        // NIGHT -> DAY transition
+        gs.isNight = false;
+        gs.cycleTime = 0;
+        
+        document.getElementById('sky-day').style.opacity = '1';
+        document.getElementById('sky-night').style.opacity = '0';
+        document.getElementById('sky-blood').style.opacity = '0';
+        
+        playTransitionSound(false);
+        
+        // End-of-night food decay
+        gs.food = Math.max(0, gs.food - 8);
+        if (gs.food === 0) {
+            gs.hp = Math.max(0, gs.hp - 12);
+            damageNumbers.push({
+                x: player.x, y: player.y - 30, text: '-12 Starving!', color: '#ff4444',
+                life: 60, maxLife: 60, vx: 0, vy: -0.5
+            });
+            playPlayerHitSound();
+        }
+        
+        gs.night++;
+        if (gs.hp <= 0) { showLose(); return; }
+        if (gs.night > 99) { showWin(); return; }
+        
+        updateUI();
+        saveGame();
+    }
+}
+
+function flashNight(msg, bg) {
+    const flash = document.getElementById('flash');
+    const msgEl = document.getElementById('night-flash-msg');
+    flash.style.background = bg;
+    flash.style.opacity = '1';
+    msgEl.innerHTML = msg.replace('\n', '<br>');
+    msgEl.style.display = 'block';
+    setTimeout(() => {
+        flash.style.opacity = '0';
+        msgEl.style.display = 'none';
+    }, 1500);
+}
+
+// Particle emitter helper
+function spawnHitParticles(x, y, color, count) {
+    for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const s = 1.5 + Math.random() * 3.5;
+        particles.push({
+            x, y,
+            vx: Math.cos(a) * s,
+            vy: Math.sin(a) * s,
+            color,
+            size: 2.5 + Math.random() * 3.5,
+            life: 25,
+            decay: 0.04
+        });
+    }
+}
+
+// Update game entities (run at 60fps)
+let screenShakeTime = 0;
+
+function updateEntities(dt) {
+    // Cooldown
+    if (gs.weaponCooldown > 0) gs.weaponCooldown--;
+
+    // 1. Campfire Fuel decay/regen scaled with dt
+    if (gs.isNight) {
+        const decayPerSec = 31.5 / gs.nightDuration;
+        gs.campfireFuel = Math.max(0, gs.campfireFuel - decayPerSec * dt);
+    } else {
+        const regenPerSec = 75 / gs.dayDuration;
+        gs.campfireFuel = Math.min(100, gs.campfireFuel + regenPerSec * dt);
+    }
+    
+    // Campfire Base Healing scaled with dt
+    if (inBase && gs.hp < 100 && gs.food > 0) {
+        let baseHeal = 0.9 * gs.upgrades.campfire * dt;
+        gs.hp = Math.min(100, gs.hp + baseHeal);
+        if (Math.random() < 0.02) updateUI();
+    }
+
+    // 2. Projectiles
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+        const p = projectiles[i];
+        p.life--;
+
+        if (p.type === 'slash') {
+            // Melee slash stays centered on player
+            p.x = player.x + Math.cos(p.angle) * 20;
+            p.y = player.y + Math.sin(p.angle) * 20;
+            
+            // Check collision with monsters
+            monsters.forEach(m => {
+                const dist = Math.hypot(m.x - p.x, m.y - p.y);
+                if (dist < m.size/2 + p.range/2) {
+                    // Check slash angle cone
+                    const angleToMonster = Math.atan2(m.y - player.y, m.x - player.x);
+                    let diff = Math.abs(angleToMonster - p.angle);
+                    if (diff > Math.PI) diff = Math.PI * 2 - diff;
+
+                    if (diff < 1.0 || gs.activeWeapon === 'Fists' || gs.activeWeapon === 'Shield') { // wide sweeping hit angle cone
+                        if (!p.hitMonsters) p.hitMonsters = new Set();
+                        if (!p.hitMonsters.has(m.id)) {
+                            p.hitMonsters.add(m.id);
+                            
+                            // Deal damage
+                            m.hp -= p.damage;
+                            
+                            // Knockback
+                            m.x += Math.cos(angleToMonster) * p.knockback;
+                            m.y += Math.sin(angleToMonster) * p.knockback;
+                            
+                            spawnHitParticles(m.x, m.y, '#fbb6ce', 6);
+                            playHitSound();
+                            damageNumbers.push({
+                                x: m.x, y: m.y - 12, text: `-${p.damage}`, color: '#ff7777',
+                                life: 45, maxLife: 45, vx: (Math.random()-0.5)*0.5, vy: -0.8
+                            });
+                        }
+                    }
+                }
+            });
+        } else if (p.type === 'arrow') {
+            p.x += p.vx;
+            p.y += p.vy;
+
+            // Collide with monsters
+            let hit = false;
+            for (let j = monsters.length - 1; j >= 0; j--) {
+                const m = monsters[j];
+                const d = Math.hypot(m.x - p.x, m.y - p.y);
+                if (d < m.size/2 + p.size/2) {
+                    m.hp -= p.damage;
+                    // slight knockback
+                    m.x += (p.vx / 7.5) * 15;
+                    m.y += (p.vy / 7.5) * 15;
+                    
+                    spawnHitParticles(p.x, p.y, '#fffbcf', 5);
+                    playHitSound();
+                    damageNumbers.push({
+                        x: m.x, y: m.y - 12, text: `-${p.damage}`, color: '#ffb377',
+                        life: 45, maxLife: 45, vx: (Math.random()-0.5)*0.5, vy: -0.8
+                    });
+                    hit = true;
+                    break;
+                }
+            }
+            if (hit) p.life = 0;
+        } else if (p.type === 'magic') {
+            // Seek closest monster
+            const target = findClosestMonster(p.x, p.y, 350);
+            if (target) {
+                const targetAngle = Math.atan2(target.y - p.y, target.x - p.x);
+                const tx = Math.cos(targetAngle) * 5.0;
+                const ty = Math.sin(targetAngle) * 5.0;
+                p.vx = p.vx * 0.88 + tx * 0.12;
+                p.vy = p.vy * 0.88 + ty * 0.12;
+            }
+            p.x += p.vx;
+            p.y += p.vy;
+            
+            // Trail particles
+            if (Math.random() < 0.35) {
+                particles.push({
+                    x: p.x, y: p.y,
+                    vx: (Math.random()-0.5)*0.5, vy: (Math.random()-0.5)*0.5,
+                    color: 'rgba(96, 165, 250, 0.65)',
+                    size: 2.0 + Math.random()*2,
+                    life: 15,
+                    decay: 0.05
+                });
+            }
+
+            let hit = false;
+            for (let j = monsters.length - 1; j >= 0; j--) {
+                const m = monsters[j];
+                const d = Math.hypot(m.x - p.x, m.y - p.y);
+                if (d < m.size/2 + p.size/2) {
+                    m.hp -= p.damage;
+                    spawnHitParticles(p.x, p.y, '#93c5fd', 8);
+                    playHitSound();
+                    damageNumbers.push({
+                        x: m.x, y: m.y - 12, text: `-${p.damage}`, color: '#60a5fa',
+                        life: 45, maxLife: 45, vx: (Math.random()-0.5)*0.5, vy: -0.8
+                    });
+                    hit = true;
+                    break;
+                }
+            }
+            if (hit) p.life = 0;
+        } else if (p.type === 'fireball') {
+            // Shot by totems
+            p.x += p.vx;
+            p.y += p.vy;
+            
+            // Trail
+            particles.push({
+                x: p.x, y: p.y,
+                vx: -p.vx * 0.1 + (Math.random()-0.5)*0.5, vy: -p.vy * 0.1 + (Math.random()-0.5)*0.5,
+                color: 'rgba(249, 115, 22, 0.75)',
+                size: 3.5 + Math.random()*3,
+                life: 12,
+                decay: 0.08
+            });
+
+            // Target coordinates reached or monster hit
+            let targetMonster = null;
+            if (p.targetId) targetMonster = monsters.find(m => m.id === p.targetId);
+            
+            let reached = false;
+            if (targetMonster) {
+                if (Math.hypot(targetMonster.x - p.x, targetMonster.y - p.y) < 22) reached = true;
+            } else {
+                if (Math.hypot(p.tx - p.x, p.ty - p.y) < 15) reached = true;
+            }
+
+            if (reached || p.life <= 0) {
+                // Explode!
+                playHitSound();
+                spawnHitParticles(p.x, p.y, '#f97316', 15);
+                
+                // Explode area damage
+                monsters.forEach(m => {
+                    const dist = Math.hypot(m.x - p.x, m.y - p.y);
+                    if (dist < 60) {
+                        m.hp -= p.damage;
+                        m.x += Math.cos(Math.atan2(m.y - p.y, m.x - p.x)) * 25;
+                        m.y += Math.sin(Math.atan2(m.y - p.y, m.x - p.x)) * 25;
+                        damageNumbers.push({
+                            x: m.x, y: m.y - 12, text: `-${p.damage} Area!`, color: '#f97316',
+                            life: 45, maxLife: 45, vx: (Math.random()-0.5)*0.5, vy: -0.8
+                        });
+                    }
+                });
+                
+                p.life = 0;
+            }
+        }
+
+        if (p.life <= 0) projectiles.splice(i, 1);
+    }
+
+    // 3. Monsters
+    if (gs.isNight && gs.alive) {
+        const spawnDelay = gs.night % 7 === 0 ? 1200 : 2500;
+        if (Date.now() - lastMonsterSpawn > spawnDelay) {
+            spawnMonster();
+            lastMonsterSpawn = Date.now();
+        }
+    }
+
+    for (let i = monsters.length - 1; i >= 0; i--) {
+        const m = monsters[i];
+        
+        // Melt away in daytime!
+        if (!gs.isNight) {
+            m.hp -= 0.5; // lose HP rapidly in day
+            if (Math.random() < 0.05) spawnHitParticles(m.x, m.y, '#f59e0b', 2);
+        }
+
+        if (m.hp <= 0) {
+            // Death drop
+            spawnHitParticles(m.x, m.y, '#475569', 12);
+            gs.kills++;
+            
+            // Loot chance
+            let lootR = Math.random();
+            let doubleLoot = (gs.night % 7 === 0);
+            if (lootR < 0.25) {
+                // Drop Food
+                mapObjects.push({ type: 'food', picked: false, emoji: '🍖', x: m.x, y: m.y, value: 12, size: 28 });
+            } else if (lootR < 0.5) {
+                // Drop Wood
+                mapObjects.push({ type: 'wood', picked: false, emoji: '🪵', x: m.x, y: m.y, size: 28 });
+                if (doubleLoot) mapObjects.push({ type: 'wood', picked: false, emoji: '🪵', x: m.x + 15, y: m.y, size: 28 });
+            } else if (lootR < 0.7) {
+                // Drop Stone
+                mapObjects.push({ type: 'stone', picked: false, emoji: '🪨', x: m.x, y: m.y, size: 28 });
+                if (doubleLoot) mapObjects.push({ type: 'stone', picked: false, emoji: '🪨', x: m.x, y: m.y + 15, size: 28 });
+            } else if (lootR < 0.78 && m.type === 'crimson') {
+                // Crimson beasts guarantee a chest drop!
+                mapObjects.push({
+                    type: 'encounter', used: false, emoji: '🏺',
+                    def: { emoji:'🏺', hp:15, food:35, msg:'🏺 Crimson beast trophy chest! +15 HP, +35 food', weapon:false },
+                    x: m.x, y: m.y, size: 42
+                });
+            }
+
+            monsters.splice(i, 1);
+            continue;
+        }
+
+        // Fleeing campfire / totems light zone (Fear of Fire)
+        const distCamp = Math.hypot(m.x - BASE_X, m.y - BASE_Y);
+        let fleeing = false;
+        let fleeSource = null;
+        
+        let activeFireRad = baseRadius * (0.4 + 0.6 * (gs.campfireFuel/100));
+        
+        if (distCamp < activeFireRad - 20) {
+            fleeing = true;
+            fleeSource = { x: BASE_X, y: BASE_Y };
+        } else {
+            // Check guard totems
+            for (let t = 0; t < totems.length; t++) {
+                const tot = totems[t];
+                if (Math.hypot(m.x - tot.x, m.y - tot.y) < 110) {
+                    fleeing = true;
+                    fleeSource = tot;
+                    break;
+                }
+            }
+        }
+
+        if (fleeing && fleeSource) {
+            m.state = 'flee';
+            const fAngle = Math.atan2(m.y - fleeSource.y, m.x - fleeSource.x);
+            m.x += Math.cos(fAngle) * m.speed * 1.5;
+            m.y += Math.sin(fAngle) * m.speed * 1.5;
+        } else {
+            // Standard Monster Behavior AI
+            const distPlayer = Math.hypot(player.x - m.x, player.y - m.y);
+            let chaseRange = 300;
+            if (gs.night % 7 === 0) chaseRange = 500; // hyper alert Blood Moon
+            
+            if (distPlayer < chaseRange && gs.alive) {
+                m.state = 'chase';
+                const angle = Math.atan2(player.y - m.y, player.x - m.x);
+                
+                // Normal monster blocked by fences, ghosts can float through slowly
+                let nextX = m.x + Math.cos(angle) * m.speed;
+                let nextY = m.y + Math.sin(angle) * m.speed;
+                let blocked = false;
+                
+                for (let f = 0; f < fences.length; f++) {
+                    const fence = fences[f];
+                    const dNext = Math.hypot(fence.x - nextX, fence.y - nextY);
+                    if (dNext < 25) {
+                        if (m.type === 'ghost') {
+                            // Ghost is just slowed by fences
+                            nextX = m.x + Math.cos(angle) * m.speed * 0.35;
+                            nextY = m.y + Math.sin(angle) * m.speed * 0.35;
+                        } else {
+                            blocked = true;
+                            // Attack fence!
+                            if (Date.now() - (m.lastAttack || 0) > 1200) {
+                                m.lastAttack = Date.now();
+                                fence.hp--;
+                                spawnHitParticles(fence.x, fence.y, '#f59e0b', 3);
+                                playHitSound();
+                                
+                                if (fence.hp <= 0) {
+                                    fences.splice(f, 1);
+                                    gs.upgrades.fences = fences.length;
+                                    showPickupToast("A perimeter fence was broken! 🚨", "rgba(140, 0, 0, 0.85)");
+                                }
+                            }
+                        }
+                        break;
+                    }
+                }
+                
+                if (!blocked) {
+                    m.x = nextX;
+                    m.y = nextY;
+                } else {
+                    // Slide around fence
+                    m.x += Math.cos(angle + Math.PI/2) * m.speed * 0.5;
+                    m.y += Math.sin(angle + Math.PI/2) * m.speed * 0.5;
+                }
+                
+                // Hit player
+                if (distPlayer < 24 && Date.now() - m.lastAttack > 800) {
+                    m.lastAttack = Date.now();
+                    
+                    let finalDmg = m.dmg;
+                    let blockedDmg = false;
+                    
+                    // If shield selected, block damage based on level
+                    if (gs.activeWeapon === 'Shield') {
+                        const angleToMon = Math.atan2(m.y - player.y, m.x - player.x);
+                        let shieldDiff = Math.abs(angleToMon - aimAngle);
+                        if (shieldDiff > Math.PI) shieldDiff = Math.PI*2 - shieldDiff;
+                        if (shieldDiff < 1.3) {
+                            const shieldLvl = gs.weaponLevels['Shield'] || 1;
+                            const blockRates = [0.3, 0.15, 0.0];
+                            const blockMult = blockRates[shieldLvl - 1];
+                            finalDmg = Math.round(m.dmg * blockMult);
+                            blockedDmg = true;
+                            if (shieldLvl === 3) {
+                                showPickupToast("PERFECT BLOCK! 🛡️✨");
+                                m.lastAttack = Date.now() + 1500; // daze monster
+                            } else {
+                                showPickupToast("Blocked! 🛡️");
+                            }
+                        }
+                    }
+                    
+                    gs.hp = Math.max(0, gs.hp - finalDmg);
+                    screenShakeTime = 12;
+                    playPlayerHitSound();
+                    
+                    damageNumbers.push({
+                        x: player.x, y: player.y - 25,
+                        text: blockedDmg ? `-${finalDmg} blocked!` : `-${finalDmg} HP`,
+                        color: '#ef4444', life: 55, maxLife: 55, vx: 0, vy: -0.6
+                    });
+                    
+                    updateUI();
+                    if (gs.hp <= 0) { showLose(); return; }
+                }
+            } else {
+                // Wandering
+                m.state = 'wander';
+                if (Date.now() - m.lastWander > 3000) {
+                    m.tx = m.x + (Math.random() - 0.5) * 200;
+                    m.ty = m.y + (Math.random() - 0.5) * 200;
+                    m.lastWander = Date.now();
+                }
+                const wAngle = Math.atan2(m.ty - m.y, m.tx - m.x);
+                if (Math.hypot(m.tx - m.x, m.ty - m.y) > 10) {
+                    m.x += Math.cos(wAngle) * m.speed * 0.6;
+                    m.y += Math.sin(wAngle) * m.speed * 0.6;
+                }
+            }
+        }
+        
+        m.x = Math.max(30, Math.min(MAP_W - 30, m.x));
+        m.y = Math.max(30, Math.min(MAP_H - 30, m.y));
+    }
+
+    // 4. Totems active firing
+    totems.forEach(tot => {
+        if (Date.now() - tot.lastShot > 1400) {
+            const target = findClosestMonster(tot.x, tot.y, 280);
+            if (target) {
+                tot.lastShot = Date.now();
+                const shotAngle = Math.atan2(target.y - tot.y, target.x - tot.x);
+                
+                // Shoot fireball
+                projectiles.push({
+                    type: 'fireball',
+                    x: tot.x,
+                    y: tot.y,
+                    vx: Math.cos(shotAngle) * 5.2,
+                    vy: Math.sin(shotAngle) * 5.2,
+                    tx: target.x,
+                    ty: target.y,
+                    targetId: target.id,
+                    damage: 15,
+                    life: 60,
+                    size: 16
+                });
+            }
+        }
+    });
+
+    // 5. Particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life--;
+        p.alpha = p.life / 25;
+        if (p.life <= 0) particles.splice(i, 1);
+    }
+    
+    // Spawn campfire ambient embers
+    if (Math.random() < 0.15) {
+        let activeFireRad = baseRadius * (0.4 + 0.6 * (gs.campfireFuel/100));
+        let emberRad = activeFireRad * 0.18;
+        particles.push({
+            x: BASE_X + (Math.random() - 0.5) * emberRad,
+            y: BASE_Y + (Math.random() - 0.5) * emberRad - 5,
+            vx: (Math.random() - 0.5) * 0.6,
+            vy: -0.8 - Math.random() * 1.2,
+            color: Math.random() < 0.5 ? '#f97316' : '#ef4444',
+            size: 1.5 + Math.random() * 2.5,
+            life: 30 + Math.random() * 20
+        });
+    }
+
+    // 6. Floating damage numbers
+    for (let i = damageNumbers.length - 1; i >= 0; i--) {
+        const num = damageNumbers[i];
+        num.x += num.vx;
+        num.y += num.vy;
+        num.life--;
+        if (num.life <= 0) damageNumbers.splice(i, 1);
+    }
+}
+
+// ===================== RENDER WORLD =====================
+let mapCanvas, mapCtx;
+
+function drawMap() {
+    mapCanvas.width  = innerWidth;
+    mapCanvas.height = innerHeight;
+    mapCtx.clearRect(0, 0, innerWidth, innerHeight);
+
+    // Apply Screen Shake if active
+    mapCtx.save();
+    if (screenShakeTime > 0) {
+        const shakeX = (Math.random() - 0.5) * 8;
+        const shakeY = (Math.random() - 0.5) * 8;
+        mapCtx.translate(shakeX, shakeY);
+        screenShakeTime--;
+    }
+
+    // Subtle grid
+    mapCtx.strokeStyle = 'rgba(255,255,255,0.03)';
+    mapCtx.lineWidth = 1;
+    for (let gx = -camera.x % TILE; gx < innerWidth; gx += TILE) {
+        mapCtx.beginPath(); mapCtx.moveTo(gx, 0); mapCtx.lineTo(gx, innerHeight); mapCtx.stroke();
+    }
+    for (let gy = -camera.y % TILE; gy < innerHeight; gy += TILE) {
+        mapCtx.beginPath(); mapCtx.moveTo(0, gy); mapCtx.lineTo(innerWidth, gy); mapCtx.stroke();
+    }
+
+    // Base safe zone ground highlight
+    const bsx = BASE_X - camera.x, bsy = BASE_Y - camera.y;
+    let activeFireRad = baseRadius * (0.4 + 0.6 * (gs.campfireFuel/100));
+    
+    const baseGrad = mapCtx.createRadialGradient(bsx, bsy, 0, bsx, bsy, activeFireRad);
+    baseGrad.addColorStop(0,   'rgba(34,197,94,.28)');
+    baseGrad.addColorStop(0.7, 'rgba(20,80,20,.14)');
+    baseGrad.addColorStop(1,   'rgba(0,0,0,0)');
+    mapCtx.beginPath();
+    mapCtx.arc(bsx, bsy, activeFireRad, 0, Math.PI * 2);
+    mapCtx.fillStyle = baseGrad;
+    mapCtx.fill();
+    
+    // Glowing safe border ring
+    mapCtx.beginPath();
+    mapCtx.arc(bsx, bsy, activeFireRad, 0, Math.PI * 2);
+    mapCtx.strokeStyle = gs.isNight ? 'rgba(251,191,36,.55)' : 'rgba(34,197,94,.4)';
+    mapCtx.lineWidth = 3;
+    mapCtx.stroke();
+
+    // Draw perimeter torches
+    mapCtx.font = '22px serif';
+    mapCtx.textAlign = 'center'; mapCtx.textBaseline = 'middle';
+    BASE_FIRES.forEach(f => {
+        const fx = f.x - camera.x, fy = f.y - camera.y;
+        mapCtx.shadowColor = '#f59e0b';
+        mapCtx.shadowBlur  = gs.isNight ? 12 : 4;
+        mapCtx.fillText('🔥', fx, fy);
+        mapCtx.shadowBlur = 0;
+    });
+
+    // Draw Fences
+    fences.forEach(fence => {
+        const fx = fence.x - camera.x, fy = fence.y - camera.y;
+        mapCtx.font = fence.size + 'px serif';
+        mapCtx.fillText(fence.emoji, fx, fy);
+        
+        // Draw small fence HP bar if damaged
+        if (fence.hp < fence.maxHp) {
+            const barW = 24, barH = 3;
+            mapCtx.fillStyle = 'rgba(0,0,0,0.5)';
+            mapCtx.fillRect(fx - barW/2, fy - fence.size/2 - 5, barW, barH);
+            mapCtx.fillStyle = '#ef4444';
+            mapCtx.fillRect(fx - barW/2, fy - fence.size/2 - 5, barW * (fence.hp / fence.maxHp), barH);
+        }
+    });
+
+    // Draw Totems
+    totems.forEach(tot => {
+        const tx = tot.x - camera.x, ty = tot.y - camera.y;
+        mapCtx.font = tot.size + 'px serif';
+        mapCtx.shadowColor = '#60a5fa';
+        mapCtx.shadowBlur = 8;
+        mapCtx.fillText(tot.emoji, tx, ty);
+        mapCtx.shadowBlur = 0;
+    });
+
+    // Draw central campfire
+    mapCtx.font = '40px serif';
+    mapCtx.shadowColor = '#f57c00';
+    mapCtx.shadowBlur  = gs.isNight ? 28 : 10;
+    mapCtx.fillText('🔥', bsx, bsy);
+    mapCtx.shadowBlur = 0;
+
+    // Draw map static collectable items
+    mapObjects.forEach(obj => {
+        if (obj.picked || obj.used) return;
+        const sx = obj.x - camera.x, sy = obj.y - camera.y;
+        if (sx < -60 || sx > innerWidth + 60 || sy < -60 || sy > innerHeight + 60) return;
+        
+        mapCtx.font = obj.size + 'px serif';
+        if (obj.type === 'encounter') {
+            mapCtx.shadowColor = '#fbbf24';
+            mapCtx.shadowBlur = 18;
+        } else {
+            mapCtx.shadowColor = '#22c55e';
+            mapCtx.shadowBlur = 6;
+        }
+        mapCtx.fillText(obj.emoji, sx, sy);
+        mapCtx.shadowBlur = 0;
+    });
+
+    // Draw monsters
+    monsters.forEach(m => {
+        const sx = m.x - camera.x, sy = m.y - camera.y;
+        if (sx < -60 || sx > innerWidth + 60 || sy < -60 || sy > innerHeight + 60) return;
+
+        // Render monster with a slight wiggle float
+        mapCtx.save();
+        mapCtx.translate(sx, sy + Math.sin(Date.now()*0.008)*2.5);
+        mapCtx.font = m.size + 'px serif';
+        
+        // Red glowing tint on blood moon / crimson beasts
+        if (m.type === 'crimson' || gs.night % 7 === 0) {
+            mapCtx.shadowColor = '#ef4444';
+            mapCtx.shadowBlur = 15;
+        } else {
+            mapCtx.shadowColor = '#805ad5';
+            mapCtx.shadowBlur = 10;
+        }
+        
+        mapCtx.fillText(m.emoji, 0, 0);
+        mapCtx.restore();
+
+        // Monster HP bar
+        if (m.hp < m.maxHp) {
+            const barW = 28, barH = 4;
+            mapCtx.fillStyle = 'rgba(0,0,0,0.6)';
+            mapCtx.fillRect(sx - barW/2, sy - m.size/2 - 6, barW, barH);
+            mapCtx.fillStyle = '#ef4444';
+            mapCtx.fillRect(sx - barW/2, sy - m.size/2 - 6, barW * (m.hp / m.maxHp), barH);
+        }
+    });
+
+    // ===================== SHADOW FOG MASK OVERLAY =====================
+    const maskCanvas = document.createElement('canvas');
+    maskCanvas.width = innerWidth;
+    maskCanvas.height = innerHeight;
+    const maskCtx = maskCanvas.getContext('2d');
+
+    let shadowColor = 'rgba(3, 5, 12, 0.95)';
+    if (gs.night % 7 === 0 && gs.isNight) {
+        shadowColor = 'rgba(28, 2, 5, 0.96)'; // Blood Moon red sky dark mask
+    } else if (!gs.isNight) {
+        shadowColor = 'rgba(3, 5, 12, 0.22)'; // Mild shade during day under heavy trees
+    }
+    maskCtx.fillStyle = shadowColor;
+    maskCtx.fillRect(0, 0, maskCanvas.width, maskCanvas.height);
+
+    // Composite: cut out circles
+    maskCtx.globalCompositeOperation = 'destination-out';
+
+    // 1. Lantern circle around player
+    const ppx = player.x - camera.x;
+    const ppy = player.y - camera.y;
+    let lanternRad = gs.isNight ? 155 : 260;
+    let lanternGrad = maskCtx.createRadialGradient(ppx, ppy, 0, ppx, ppy, lanternRad);
+    lanternGrad.addColorStop(0, 'rgba(0,0,0,1)');
+    lanternGrad.addColorStop(0.55, 'rgba(0,0,0,0.5)');
+    lanternGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    maskCtx.fillStyle = lanternGrad;
+    maskCtx.beginPath();
+    maskCtx.arc(ppx, ppy, lanternRad, 0, Math.PI * 2);
+    maskCtx.fill();
+
+    // 2. Base campfire circle
+    let fireGrad = maskCtx.createRadialGradient(bsx, bsy, 0, bsx, bsy, activeFireRad);
+    fireGrad.addColorStop(0, 'rgba(0,0,0,1)');
+    fireGrad.addColorStop(0.65, 'rgba(0,0,0,0.45)');
+    fireGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    maskCtx.fillStyle = fireGrad;
+    maskCtx.beginPath();
+    maskCtx.arc(bsx, bsy, activeFireRad, 0, Math.PI * 2);
+    maskCtx.fill();
+
+    // 3. Torches circles
+    BASE_FIRES.forEach(tf => {
+        const fx = tf.x - camera.x;
+        const fy = tf.y - camera.y;
+        let torchGrad = maskCtx.createRadialGradient(fx, fy, 0, fx, fy, 60);
+        torchGrad.addColorStop(0, 'rgba(0,0,0,1)');
+        torchGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        maskCtx.fillStyle = torchGrad;
+        maskCtx.beginPath();
+        maskCtx.arc(fx, fy, 60, 0, Math.PI * 2);
+        maskCtx.fill();
+    });
+
+    // 4. Totems lights
+    totems.forEach(tot => {
+        const tx = tot.x - camera.x, ty = tot.y - camera.y;
+        let totGrad = maskCtx.createRadialGradient(tx, ty, 0, tx, ty, 80);
+        totGrad.addColorStop(0, 'rgba(0,0,0,1)');
+        totGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        maskCtx.fillStyle = totGrad;
+        maskCtx.beginPath();
+        maskCtx.arc(tx, ty, 80, 0, Math.PI * 2);
+        maskCtx.fill();
+    });
+
+    // 5. Fireballs/Magic projectiles glow
+    projectiles.forEach(p => {
+        if (p.type === 'magic' || p.type === 'fireball') {
+            const sx = p.x - camera.x, sy = p.y - camera.y;
+            let rad = p.type === 'fireball' ? 45 : 25;
+            let grad = maskCtx.createRadialGradient(sx, sy, 0, sx, sy, rad);
+            grad.addColorStop(0, 'rgba(0,0,0,1)');
+            grad.addColorStop(1, 'rgba(0,0,0,0)');
+            maskCtx.fillStyle = grad;
+            maskCtx.beginPath();
+            maskCtx.arc(sx, sy, rad, 0, Math.PI * 2);
+            maskCtx.fill();
+        }
+    });
+
+    // Composite shadow onto canvas
+    mapCtx.drawImage(maskCanvas, 0, 0);
+
+    // ===================== DRAW LIT OBJECTS (Drawn on top of shadow) =====================
+
+    // Draw Particles
+    particles.forEach(p => {
+        mapCtx.fillStyle = p.color;
+        mapCtx.globalAlpha = p.alpha || 1.0;
+        mapCtx.beginPath();
+        mapCtx.arc(p.x - camera.x, p.y - camera.y, p.size, 0, Math.PI * 2);
+        mapCtx.fill();
+        mapCtx.globalAlpha = 1.0; // reset
+    });
+
+    // Draw Aim Indicator / target reticle
+    if (gs.activeWeapon !== 'Fists' && gs.activeWeapon !== 'Shield') {
+        let targetX = ppx + Math.cos(aimAngle) * 85;
+        let targetY = ppy + Math.sin(aimAngle) * 85;
+        
+        mapCtx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
+        mapCtx.lineWidth = 2;
+        mapCtx.setLineDash([4, 4]);
+        mapCtx.beginPath();
+        mapCtx.moveTo(ppx, ppy);
+        mapCtx.lineTo(targetX, targetY);
+        mapCtx.stroke();
+        mapCtx.setLineDash([]); // reset
+
+        mapCtx.font = '16px sans-serif';
+        mapCtx.fillText('🎯', targetX, targetY);
+    }
+
+    // Draw projectiles (Arrows, Magic, Slashes)
+    projectiles.forEach(p => {
+        const sx = p.x - camera.x, sy = p.y - camera.y;
+        
+        if (p.type === 'slash') {
+            // Draw a sweeping gold slash arc
+            mapCtx.beginPath();
+            mapCtx.arc(sx, sy, p.range * 0.85, p.angle - 0.9, p.angle + 0.9);
+            mapCtx.strokeStyle = `rgba(255, 235, 120, ${p.life / p.maxLife})`;
+            mapCtx.lineWidth = gs.activeWeapon === 'Shield' ? 8 : 5;
+            mapCtx.stroke();
+        } else if (p.type === 'arrow') {
+            mapCtx.save();
+            mapCtx.translate(sx, sy);
+            mapCtx.rotate(p.angle);
+            
+            // Draw vector arrow
+            mapCtx.strokeStyle = '#fef3c7';
+            mapCtx.lineWidth = 2;
+            mapCtx.beginPath();
+            mapCtx.moveTo(-10, 0);
+            mapCtx.lineTo(10, 0);
+            mapCtx.lineTo(5, -4);
+            mapCtx.moveTo(10, 0);
+            mapCtx.lineTo(5, 4);
+            mapCtx.stroke();
+            
+            mapCtx.restore();
+        } else if (p.type === 'magic') {
+            // Glowing blue sphere
+            mapCtx.shadowColor = '#60a5fa';
+            mapCtx.shadowBlur = 12;
+            mapCtx.fillStyle = '#eff6ff';
+            mapCtx.beginPath();
+            mapCtx.arc(sx, sy, 5.5, 0, Math.PI * 2);
+            mapCtx.fill();
+            mapCtx.shadowBlur = 0;
+        } else if (p.type === 'fireball') {
+            // Fiery orange circle
+            mapCtx.shadowColor = '#f97316';
+            mapCtx.shadowBlur = 15;
+            mapCtx.fillStyle = '#fff7ed';
+            mapCtx.beginPath();
+            mapCtx.arc(sx, sy, 7, 0, Math.PI * 2);
+            mapCtx.fill();
+            mapCtx.shadowBlur = 0;
+        }
+    });
+
+    // Draw Player
+    mapCtx.save();
+    mapCtx.translate(ppx, ppy);
+    
+    // Add walking wobble / sprint squish bounce
+    let isMoving = keys['ArrowLeft'] || keys['ArrowRight'] || keys['ArrowUp'] || keys['ArrowDown'] ||
+                   keys['a'] || keys['d'] || keys['w'] || keys['s'] || keys['A'] || keys['D'] || keys['W'] || keys['S'];
+    
+    if (isMoving) {
+        let speedMult = keys['Shift'] ? 0.024 : 0.016;
+        mapCtx.scale(1.0 + Math.sin(Date.now() * speedMult) * 0.05, 1.0 - Math.sin(Date.now() * speedMult) * 0.05);
+    }
+    
+    // Horizontal flip depending on aiming direction
+    if (Math.cos(aimAngle) < 0) {
+        mapCtx.scale(-1, 1);
+    }
+
+    mapCtx.font = player.size + 'px serif';
+    mapCtx.shadowColor = 'rgba(255,255,220,0.8)';
+    mapCtx.shadowBlur  = gs.isNight ? 22 : 8;
+    
+    // Emoji adapts based on active weapon
+    let pEmoji = '🧒';
+    if (gs.activeWeapon === 'Shield') pEmoji = '🛡️';
+    else if (gs.activeWeapon === 'Sword') pEmoji = '⚔️';
+    
+    mapCtx.fillText(pEmoji, 0, 0);
+    mapCtx.restore();
+
+    // Direction to Base indicator (when outside base)
+    if (!inBase) {
+        const ppx = player.x - camera.x;
+        const ppy = player.y - camera.y;
+        const angleToBase = Math.atan2(BASE_Y - player.y, BASE_X - player.x);
+        const distToBase = Math.round(Math.hypot(player.x - BASE_X, player.y - BASE_Y));
+        
+        // Draw small arrow orbiting player pointing towards base
+        const arrowDist = 48; // distance from player center
+        const ax = ppx + Math.cos(angleToBase) * arrowDist;
+        const ay = ppy + Math.sin(angleToBase) * arrowDist;
+        
+        mapCtx.save();
+        mapCtx.translate(ax, ay);
+        mapCtx.rotate(angleToBase);
+        
+        // Draw small triangle arrow
+        mapCtx.fillStyle = '#f97316'; // orange campfire color
+        mapCtx.beginPath();
+        mapCtx.moveTo(8, 0); // nose pointing right (rotated towards base)
+        mapCtx.lineTo(-6, -5);
+        mapCtx.lineTo(-3, 0);
+        mapCtx.lineTo(-6, 5);
+        mapCtx.closePath();
+        mapCtx.fill();
+        
+        mapCtx.restore();
+        
+        // Draw text indicator with distance
+        mapCtx.font = 'bold 11px Outfit';
+        mapCtx.fillStyle = '#ffd700';
+        mapCtx.textAlign = 'center';
+        mapCtx.fillText(`🔥 ${distToBase}m`, ax, ay - 12);
+    }
+
+    // Draw floating damage numbers
+    mapCtx.textAlign = 'center'; mapCtx.textBaseline = 'middle';
+    damageNumbers.forEach(num => {
+        mapCtx.font = 'bold 15px Outfit';
+        mapCtx.fillStyle = num.color;
+        // Fade out
+        mapCtx.globalAlpha = num.life / num.maxLife;
+        mapCtx.fillText(num.text, num.x - camera.x, num.y - camera.y);
+    });
+    mapCtx.globalAlpha = 1.0; // reset
+
+    // Mini-map
+    const mmW = 120, mmH = 80, mmX = innerWidth - mmW - 16, mmY = 96;
+    mapCtx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+    mapCtx.fillRect(mmX, mmY, mmW, mmH);
+    mapCtx.strokeStyle = 'rgba(255,255,255,.15)';
+    mapCtx.lineWidth = 1.5;
+    mapCtx.strokeRect(mmX, mmY, mmW, mmH);
+
+    // Safe zone on mini-map
+    mapCtx.fillStyle = 'rgba(34, 197, 94, 0.26)';
+    mapCtx.beginPath();
+    mapCtx.arc(mmX + (BASE_X/MAP_W)*mmW, mmY + (BASE_Y/MAP_H)*mmH, (activeFireRad/MAP_W)*mmW, 0, Math.PI*2);
+    mapCtx.fill();
+
+    // Safe zone border line on mini-map
+    mapCtx.strokeStyle = 'rgba(34, 220, 94, 0.85)';
+    mapCtx.lineWidth = 1.5;
+    mapCtx.beginPath();
+    mapCtx.arc(mmX + (BASE_X/MAP_W)*mmW, mmY + (BASE_Y/MAP_H)*mmH, (activeFireRad/MAP_W)*mmW, 0, Math.PI*2);
+    mapCtx.stroke();
+
+    // Campfire Emoji on mini-map
+    mapCtx.save();
+    mapCtx.font = '11px sans-serif';
+    mapCtx.textAlign = 'center';
+    mapCtx.textBaseline = 'middle';
+    mapCtx.fillText('🔥', mmX + (BASE_X/MAP_W)*mmW, mmY + (BASE_Y/MAP_H)*mmH);
+    mapCtx.restore();
+
+    // Built Fences on mini-map
+    mapCtx.fillStyle = '#94a3b8';
+    fences.forEach(f => {
+        mapCtx.beginPath();
+        mapCtx.arc(mmX + (f.x/MAP_W)*mmW, mmY + (f.y/MAP_H)*mmH, 1.5, 0, Math.PI*2);
+        mapCtx.fill();
+    });
+
+    // Built Totems on mini-map
+    mapCtx.fillStyle = '#60a5fa';
+    totems.forEach(t => {
+        mapCtx.beginPath();
+        mapCtx.arc(mmX + (t.x/MAP_W)*mmW, mmY + (t.y/MAP_H)*mmH, 1.8, 0, Math.PI*2);
+        mapCtx.fill();
+    });
+
+    mapObjects.forEach(obj => {
+        if (obj.picked || obj.used) return;
+        mapCtx.fillStyle = obj.type === 'encounter' ? '#fbbf24' : '#22c55e';
+        mapCtx.beginPath();
+        mapCtx.arc(mmX + (obj.x/MAP_W)*mmW, mmY + (obj.y/MAP_H)*mmH, 2, 0, Math.PI*2);
+        mapCtx.fill();
+    });
+
+    monsters.forEach(m => {
+        mapCtx.fillStyle = '#ef4444';
+        mapCtx.beginPath();
+        mapCtx.arc(mmX + (m.x/MAP_W)*mmW, mmY + (m.y/MAP_H)*mmH, 2, 0, Math.PI*2);
+        mapCtx.fill();
+    });
+
+    // Player dot
+    mapCtx.fillStyle = inBase ? '#afffb0' : '#ef4444';
+    mapCtx.beginPath();
+    mapCtx.arc(mmX + (player.x/MAP_W)*mmW, mmY + (player.y/MAP_H)*mmH, 3.5, 0, Math.PI*2);
+    mapCtx.fill();
+
+    // Red vignette outside base
+    if (!inBase) {
+        const distB = Math.hypot(player.x - BASE_X, player.y - BASE_Y);
+        const danger = Math.min(1, (distB - activeFireRad) / 500);
+        const vig = mapCtx.createRadialGradient(
+            innerWidth/2, innerHeight/2, innerHeight * 0.25,
+            innerWidth/2, innerHeight/2, innerHeight * 0.85
+        );
+        vig.addColorStop(0, `rgba(120,0,0,0)`);
+        vig.addColorStop(1, `rgba(160,0,0,${danger * 0.6})`);
+        mapCtx.fillStyle = vig;
+        mapCtx.fillRect(0, 0, innerWidth, innerHeight);
+    }
+
+    mapCtx.restore(); // restores camera translate and shakes
+}
+
+// ===================== GAME PROCESSORS =====================
+let mapRunning = false;
+let lastTime = 0;
+
+function mapLoop(timestamp) {
+    if (!mapRunning) return;
+    if (!timestamp) timestamp = performance.now();
+    if (!lastTime) lastTime = timestamp;
+    let dt = (timestamp - lastTime) / 1000;
+    lastTime = timestamp;
+    if (dt > 0.15) dt = 0.15; // clamp tab out pauses
+
+    // Movement speeds
+    const isSprinting = keys['Shift'] && gs.food > 0;
+    const baseSpeed = isSprinting ? 5.2 : 3.2;
+
+    let moved = false;
+    let dx = 0, dy = 0;
+
+    if (keys['ArrowLeft']  || keys['a'] || keys['A']) { dx = -1; moved = true; }
+    if (keys['ArrowRight'] || keys['d'] || keys['D']) { dx = 1; moved = true; }
+    if (keys['ArrowUp']    || keys['w'] || keys['W']) { dy = -1; moved = true; }
+    if (keys['ArrowDown']  || keys['s'] || keys['S']) { dy = 1; moved = true; }
+
+    // Normalize diagonal movement speed
+    if (dx !== 0 && dy !== 0) {
+        dx *= 0.7071;
+        dy *= 0.7071;
+    }
+
+    // Only move if shop is closed
+    const shopOpen = document.getElementById('shop-overlay').style.display === 'flex';
+    if (!shopOpen && gs.alive) {
+        player.x += dx * baseSpeed;
+        player.y += dy * baseSpeed;
+    }
+
+    player.x = Math.max(30, Math.min(MAP_W - 30, player.x));
+    player.y = Math.max(30, Math.min(MAP_H - 30, player.y));
+
+    // Sprint food drain rate
+    if (moved && isSprinting && gs.alive) {
+        gs.food = Math.max(0, gs.food - 4.8 * dt); // Sprint drains food 3x faster
+        if (Math.random() < 0.25) {
+            // dust particles
+            particles.push({
+                x: player.x, y: player.y + 12,
+                vx: -dx * 1.2 + (Math.random()-0.5)*0.5, vy: -dy * 1.2 + (Math.random()-0.5)*0.5,
+                color: 'rgba(150, 150, 150, 0.45)',
+                size: 2.5 + Math.random()*3,
+                life: 18,
+                decay: 0.06
+            });
+        }
+    } else if (moved && gs.alive) {
+        gs.food = Math.max(0, gs.food - 1.2 * dt);
+    }
+    
+    // Hunger HP drain
+    if (gs.food <= 0 && gs.alive) {
+        gs.hp = Math.max(0, gs.hp - 0.06); // slowly drain HP when starving
+        if (Math.random() < 0.005) {
+            damageNumbers.push({
+                x: player.x, y: player.y - 25, text: 'Starving!', color: '#ef4444',
+                life: 40, maxLife: 40, vx: 0, vy: -0.5
+            });
+            playPlayerHitSound();
+        }
+        if (gs.hp <= 0) { showLose(); }
+    }
+
+    // Camera follow lerp (smooth camera scroll)
+    const targetCamX = player.x - innerWidth / 2;
+    const targetCamY = player.y - innerHeight / 2;
+    camera.x += (targetCamX - camera.x) * 0.08;
+    camera.y += (targetCamY - camera.y) * 0.08;
+
+    // Constrain camera
+    camera.x = Math.max(0, Math.min(MAP_W - innerWidth,  camera.x));
+    camera.y = Math.max(0, Math.min(MAP_H - innerHeight, camera.y));
+
+    // Base safe zone check
+    let activeFireRad = baseRadius * (0.4 + 0.6 * (gs.campfireFuel/100));
+    const distToBase = Math.hypot(player.x - BASE_X, player.y - BASE_Y);
+    const wasInBase  = inBase;
+    inBase = distToBase < activeFireRad;
+
+    if (inBase !== wasInBase) {
+        document.getElementById('danger-banner').style.display = inBase ? 'none' : 'block';
+        document.getElementById('safe-banner').style.display   = inBase ? 'block' : 'none';
+        if (inBase) setTimeout(() => { document.getElementById('safe-banner').style.display = 'none'; }, 2000);
+    }
+
+    // Danger: drain HP slowly outside base camp at night
+    if (!inBase && gs.isNight && gs.alive) {
+        dangerTime += dt;
+        if (dangerTime >= 1.5) {
+            dangerTime = 0;
+            let outsideDmg = 4;
+            // Shield blocks minor danger damage
+            if (gs.activeWeapon === 'Shield') outsideDmg = 1;
+            
+            gs.hp = Math.max(0, gs.hp - outsideDmg);
+            updateUI();
+            
+            damageNumbers.push({
+                x: player.x, y: player.y - 25, text: `-${outsideDmg} Spooky Cold!`, color: '#f87171',
+                life: 50, maxLife: 50, vx: 0, vy: -0.5
+            });
+            playPlayerHitSound();
+
+            if (gs.hp <= 0) { showLose(); return; }
+        }
+    } else {
+        dangerTime = 0;
+    }
+
+    // Collisions with Map Objects
+    mapObjects.forEach(obj => {
+        if (obj.picked || obj.used) return;
+        const dist = Math.hypot(player.x - obj.x, player.y - obj.y);
+        const hitR = (player.size + obj.size) / 2 - 6;
+        if (dist > hitR) return;
+
+        if (obj.type === 'food') {
+            obj.picked = true;
+            gs.food = Math.min(100, gs.food + obj.value);
+            updateUI();
+            showPickupToast(`${obj.emoji} +${obj.value} food!`);
+            playCollectSound();
+        } else if (obj.type === 'heal') {
+            obj.picked = true;
+            gs.hp = Math.min(100, gs.hp + obj.value);
+            updateUI();
+            showPickupToast(`💊 +${obj.value} health!`);
+            playCollectSound();
+        } else if (obj.type === 'wood') {
+            obj.picked = true;
+            gs.wood += 1;
+            updateUI();
+            showPickupToast(`🪵 +1 Wood!`);
+            playCollectSound();
+        } else if (obj.type === 'stone') {
+            obj.picked = true;
+            gs.stone += 1;
+            updateUI();
+            showPickupToast(`🪨 +1 Stone!`);
+            playCollectSound();
+        } else if (obj.type === 'encounter') {
+            obj.used = true;
+            const def = obj.def;
+            
+            if (def.weapon) {
+                unlockWeapon(def.weapon);
+                showPickupToast(def.msg, 'rgba(217, 119, 6, 0.95)');
+                playChestOpenSound();
+            } else {
+                // If it's a chest, let's play chest open chime
+                const isChest = def.emoji === '📦' || def.emoji === '🏺';
+                if (isChest) {
+                    playChestOpenSound();
+                    
+                    // Blood moon double loot chest drop!
+                    if (gs.night % 7 === 0) {
+                        def.hp *= 2;
+                        def.food *= 2;
+                        def.msg = def.msg.replace(/\+\d+/, `+${def.hp}`).replace(/\+\d+/, `+${def.food}`) + " (Double Blood Moon Loot!)";
+                    }
+                }
+                else playCollectSound();
+
+                gs.hp   = Math.min(100, Math.max(0, gs.hp   + def.hp));
+                gs.food = Math.min(100, Math.max(0, gs.food + def.food));
+                updateUI();
+                
+                const isGood = def.hp >= 0 && def.food >= 0;
+                showPickupToast(def.msg, isGood ? null : 'rgba(140,0,0,.85)');
+                
+                if (gs.hp <= 0) { showLose(); }
+            }
+        }
+    });
+
+    // Edge checks to expand map
+    if (gs.alive) {
+        if (player.x > MAP_W - 130) {
+            expandMap('east');
+        } else if (player.x < 130) {
+            expandMap('west');
+        } else if (player.y > MAP_H - 130) {
+            expandMap('south');
+        } else if (player.y < 130) {
+            expandMap('north');
+        }
+    }
+
+    advanceCycle(dt);
+    updateEntities(dt);
+    updateParallax();
+    drawMap();
+
+    requestAnimationFrame(mapLoop);
+}
+
+// ===================== INIT & EVENTS =====================
+function init() {
+    mapCanvas = document.getElementById('map-canvas');
+    mapCtx    = mapCanvas.getContext('2d');
+    buildMapObjects();
+    drawStars();
+    buildTrees();
+    spawnFireflies();
+    updateUI();
+    
+    // Bind click / Space for attacking
+    document.addEventListener('mousedown', e => {
+        // Exclude shop click
+        if (document.getElementById('shop-overlay').style.display === 'flex') return;
+        triggerPlayerAttack();
+    });
+    
+    document.addEventListener('keydown', e => {
+        keys[e.key] = true;
+        
+        // Exclude keyboard controls if shop is open
+        const shopOpen = document.getElementById('shop-overlay').style.display === 'flex';
+        if (shopOpen) {
+            if (e.key === 'e' || e.key === 'E' || e.key === 'Escape') toggleShop();
+            return;
+        }
+
+        // Weapon hotkeys
+        if (e.key === '1') selectWeapon('Fists');
+        if (e.key === '2') selectWeapon('Sword');
+        if (e.key === '3') selectWeapon('Bow');
+        if (e.key === '4') selectWeapon('Magic Staff');
+        if (e.key === '5') selectWeapon('Shield');
+        
+        // Shop hotkey
+        if (e.key === 'e' || e.key === 'E') toggleShop();
+        
+        // Attack hotkey
+        if (e.key === ' ') {
+            triggerPlayerAttack();
+            e.preventDefault();
+        }
+
+        if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)) e.preventDefault();
+    });
+
+    document.addEventListener('keyup', e => { keys[e.key] = false; });
+    
+    // Mouse aiming angle calculator
+    window.addEventListener('mousemove', e => {
+        mouseX = e.clientX;
+        mouseY = e.clientY;
+        
+        const ppx = player.x - camera.x;
+        const ppy = player.y - camera.y;
+        aimAngle = Math.atan2(mouseY - ppy, mouseX - ppx);
+    });
+
+    window.addEventListener('resize', () => {
+        drawStars();
+        buildTrees();
+    });
+
+    // Start movement loop
+    mapRunning = true;
+    mapLoop();
+}
+
+window.addEventListener('load', () => {
+    drawStars();
+    buildTrees();
+    spawnFireflies();
+    checkSaveGame();
+});
+</script>
+</body>
+</html>

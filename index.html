@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Cool Web Pages</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #0a0a1a 0%, #0f1a2e 50%, #0a1a0a 100%);
+    font-family: Georgia, serif;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 20px;
+}
+
+h1 {
+    font-size: 38px;
+    color: #ffd700;
+    text-shadow: 0 0 20px rgba(255,215,0,.5);
+    margin-bottom: 8px;
+    text-align: center;
+}
+
+.subtitle {
+    color: rgba(255,255,255,.5);
+    font-size: 15px;
+    margin-bottom: 50px;
+    text-align: center;
+}
+
+.pages-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 24px;
+    width: 100%;
+    max-width: 900px;
+}
+
+.page-card {
+    background: rgba(255,255,255,.06);
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 16px;
+    padding: 28px 24px;
+    text-decoration: none;
+    color: inherit;
+    transition: all .22s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.page-card:hover {
+    background: rgba(255,255,255,.11);
+    border-color: rgba(255,215,0,.5);
+    transform: translateY(-4px);
+    box-shadow: 0 12px 40px rgba(0,0,0,.4);
+}
+
+.card-icon { font-size: 48px; }
+
+.card-title {
+    font-size: 20px;
+    font-weight: bold;
+    color: #ffd700;
+}
+
+.card-desc {
+    font-size: 13px;
+    color: rgba(255,255,255,.6);
+    line-height: 1.55;
+}
+
+.card-tag {
+    display: inline-block;
+    font-size: 11px;
+    padding: 3px 9px;
+    background: rgba(255,255,255,.1);
+    border-radius: 20px;
+    color: rgba(255,255,255,.5);
+    margin-top: 4px;
+    align-self: flex-start;
+}
+
+footer {
+    margin-top: 60px;
+    color: rgba(255,255,255,.25);
+    font-size: 12px;
+    text-align: center;
+}
+</style>
+</head>
+<body>
+
+<h1>✨ My Cool Web Pages</h1>
+<p class="subtitle">Click any page to open it!</p>
+
+<div class="pages-grid">
+
+    <a class="page-card" href="99nights.html">
+        <div class="card-icon">🌲</div>
+        <div class="card-title">99 Nights in the Forest</div>
+        <div class="card-desc">Survive all 99 days and nights in a spooky monster-filled forest! Gather wood and stone to upgrade base camp, build walls, and place auto-firing totems. Unlock weapons to fight ghosts, bats, and wolves in real-time twin-stick combat!</div>
+        <span class="card-tag">🎮 Game</span>
+    </a>
+
+</div>
+
+<footer>More pages coming soon!</footer>
+
+</body>
+</html>
