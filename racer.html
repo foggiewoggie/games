@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Speed Racer 3D</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #000; font-family: 'Trebuchet MS', sans-serif; }
+canvas { display: block; }
+
+#hud {
+    position: fixed; top: 0; left: 0; right: 0;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    padding: 16px 22px; pointer-events: none; z-index: 10;
+}
+.panel {
+    background: rgba(0,0,0,.45); border: 2px solid rgba(255,255,255,.18);
+    border-radius: 14px; padding: 10px 18px; color: #fff;
+    text-shadow: 0 2px 6px rgba(0,0,0,.6);
+}
+#time-text { font-size: 30px; font-weight: 800; color: #ffd700; }
+#time-label, #speed-label, #dist-label { font-size: 12px; opacity: .7; letter-spacing: 1px; }
+#speed-text { font-size: 26px; font-weight: 800; color: #6cf; }
+#dist-text  { font-size: 26px; font-weight: 800; color: #8f8; }
+#level-text { font-size: 13px; opacity: .8; margin-top: 4px; color: #ffd700; }
+.hud-center { text-align: center; }
+.hud-right  { text-align: right; }
+#hud.hidden { display: none; }
+#progress-wrap.hidden, #progress-flag.hidden { display: none; }
+
+#progress-wrap {
+    position: fixed; left: 50%; transform: translateX(-50%); bottom: 18px;
+    width: 60%; max-width: 520px; height: 14px; z-index: 10;
+    background: rgba(0,0,0,.45); border: 2px solid rgba(255,255,255,.2);
+    border-radius: 20px; overflow: hidden; pointer-events: none;
+}
+#progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg,#22c55e,#a3e635); transition: width .15s; }
+#progress-flag { position: fixed; bottom: 34px; right: 19%; font-size: 20px; z-index: 10; pointer-events: none; }
+
+/* Overlays */
+.overlay {
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: rgba(5,8,20,.86); color: #fff; text-align: center; padding: 24px;
+    overflow-y: auto;   /* let tall screens scroll up and down */
+}
+/* The home screen is tall, so start it at the top and let it scroll */
+#home { justify-content: flex-start; padding-top: 34px; padding-bottom: 46px; }
+.overlay.hidden { display: none; }
+.overlay h1 { font-size: 46px; color: #ffd700; text-shadow: 0 0 24px rgba(255,200,0,.5); margin-bottom: 6px; }
+.overlay p  { font-size: 17px; max-width: 480px; line-height: 1.55; margin: 5px 0; opacity: .92; }
+
+.btn {
+    margin: 8px; padding: 14px 38px; font-size: 20px; font-weight: 800;
+    color: #07120a; background: linear-gradient(180deg,#9bff8a,#34c759);
+    border: none; border-radius: 40px; cursor: pointer; box-shadow: 0 8px 22px rgba(0,0,0,.4);
+    transition: transform .12s;
+}
+.btn:hover { transform: scale(1.06); }
+.btn.gray { background: linear-gradient(180deg,#cfd6dd,#9aa4ad); color: #11151a; }
+.hint { margin-top: 16px; font-size: 14px; opacity: .55; }
+
+/* Home screen level grid */
+#home .how { font-size: 15px; opacity: .85; margin-bottom: 4px; }
+#level-grid {
+    display: grid; grid-template-columns: repeat(8, 1fr); gap: 12px;
+    margin-top: 22px; max-width: 640px; width: 100%;
+}
+.level-btn {
+    aspect-ratio: 1 / 1; min-width: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 22px; font-weight: 800; color: #fff;
+    background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.18);
+    border-radius: 14px; cursor: pointer; transition: transform .1s, background .15s;
+}
+.level-btn:hover { transform: scale(1.08); background: rgba(255,215,0,.22); border-color: #ffd700; }
+.level-btn .lv-num { font-size: 24px; }
+.level-btn .lv-diff { font-size: 16px; margin-top: 2px; }
+@media (max-width: 560px) { #level-grid { grid-template-columns: repeat(5, 1fr); } }
+
+/* Race setup */
+#place-text { font-size: 15px; font-weight: 800; color: #9eefff; margin-top: 3px; }
+#race-setup { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; margin-top: 16px; font-size: 15px; }
+#race-setup label {
+    display: flex; align-items: center; gap: 8px; font-weight: 700;
+    background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.18);
+    border-radius: 12px; padding: 8px 14px;
+}
+#race-setup input {
+    width: 78px; font-size: 16px; font-weight: 800; text-align: center;
+    padding: 5px 6px; border-radius: 8px; border: none; background: #fff; color: #11151a;
+}
+
+/* Shop */
+#trophy-bar {
+    margin-top: 24px; font-size: 18px; font-weight: 800; color: #ffd700;
+    background: rgba(255,215,0,.12); border: 2px solid rgba(255,215,0,.45);
+    border-radius: 30px; padding: 8px 22px;
+}
+.section-title { margin-top: 22px; font-size: 18px; font-weight: 800; color: #ffd700; }
+#garage, #patterns {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+    margin-top: 14px; max-width: 640px; width: 100%;
+}
+#patterns { grid-template-columns: repeat(5, 1fr); }
+.car-btn .car-price { font-size: 11px; font-weight: 800; color: #ffd700; }
+.car-btn .car-emoji { font-size: 26px; }
+.flash-no { animation: flashNo .5s; }
+@keyframes flashNo { 0%,100% { border-color: rgba(255,255,255,.18); } 50% { border-color: #ff4444; background: rgba(255,68,68,.25); } }
+.car-btn {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 4px; padding: 12px 6px; min-width: 0;
+    background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.18);
+    border-radius: 14px; cursor: pointer; transition: transform .1s, background .15s;
+    color: #fff;
+}
+.car-btn:hover { transform: scale(1.06); }
+.car-btn .car-dot { width: 30px; height: 30px; border-radius: 50%; box-shadow: 0 0 0 3px rgba(255,255,255,.25) inset; }
+.car-btn .car-name { font-size: 12px; font-weight: 700; }
+.car-btn .car-speed { font-size: 10px; line-height: 1; letter-spacing: -1px; }
+.car-btn .car-lock { font-size: 11px; opacity: .7; }
+.car-btn.locked { opacity: .55; cursor: not-allowed; }
+.car-btn.selected { border-color: #ffd700; background: rgba(255,215,0,.22); }
+@media (max-width: 560px) { #garage { grid-template-columns: repeat(3, 1fr); } }
+</style>
+</head>
+<body>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+    <div class="panel">
+        <div id="speed-label">SPEED</div>
+        <div id="speed-text">0</div>
+        <div id="level-text">Level 1</div>
+    </div>
+    <div class="panel hud-center">
+        <div id="time-label">⏱️ TIME LEFT</div>
+        <div id="time-text">60</div>
+        <div id="place-text">🏁 1st</div>
+    </div>
+    <div class="panel hud-right">
+        <div id="dist-label">DISTANCE</div>
+        <div id="dist-text">0%</div>
+    </div>
+</div>
+
+<div id="progress-wrap" class="hidden"><div id="progress-bar"></div></div>
+<div id="progress-flag" class="hidden">🏁</div>
+
+<!-- HOME SCREEN -->
+<div id="home" class="overlay">
+    <h1>🏎️ Speed Racer 3D</h1>
+    <p class="how">⬅️➡️ Steer with the arrow keys • 🚧 Dodge cones • 🪙 Grab coins • 🏁 Beat the clock!</p>
+    <p class="how">Set up your race, then pick a level — higher levels add more cones!</p>
+    <div id="race-setup">
+        <label>🛣️ Track length <input id="meters-input" type="number" min="200" max="9000" step="100" value="1200"> m</label>
+        <label>🤖 Rivals <input id="rivals-input" type="number" min="0" max="2000" value="3"></label>
+    </div>
+    <div id="level-grid"></div>
+    <div id="trophy-bar">🏆 <span id="trophy-count">0</span> trophies — win 1st place to earn more!</div>
+    <div class="section-title">🏎️ Garage — buy cars with trophies!</div>
+    <div id="garage"></div>
+    <div class="section-title">🎨 Patterns — paint your car!</div>
+    <div id="patterns"></div>
+</div>
+
+<!-- END SCREEN -->
+<div id="end" class="overlay hidden">
+    <h1 id="end-title">🏆 You Win!</h1>
+    <p id="end-msg"></p>
+    <div>
+        <button class="btn" id="next-btn">NEXT LEVEL ▶</button>
+        <button class="btn" id="retry-btn">RACE AGAIN</button>
+    </div>
+    <button class="btn gray" id="home-btn">🏠 Home</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ===== SCENE SETUP =====
+const scene    = new THREE.Scene();
+scene.background = new THREE.Color(0x87ceeb);
+scene.fog = new THREE.Fog(0x87ceeb, 90, 300);
+
+const camera   = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.1, 1200);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+// Lights
+scene.add(new THREE.AmbientLight(0xbcd6ff, 0.85));
+const sun = new THREE.DirectionalLight(0xfff4d6, 1.3);
+sun.position.set(40, 80, 20);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.camera.left = -70; sun.shadow.camera.right = 70;
+sun.shadow.camera.top = 70; sun.shadow.camera.bottom = -70;
+scene.add(sun);
+
+// ===== CONSTANTS =====
+const ROAD_WIDTH = 18;       // drivable half-width
+const NUM_LEVELS = 22;
+
+// Per-level settings: longer track + more cones as level rises
+function levelConfig(n) {
+    const trackLength = 700 + (n - 1) * 130;            // L1=700 ... L22=3430
+    const coneSpacing = Math.max(13, 46 - n * 1.5);     // smaller gap = more cones
+    const time        = Math.round(trackLength / 48 + 14); // fair but tight
+    return { trackLength, coneSpacing, time };
+}
+
+// ===== CARS (bought with trophies) =====
+// "price" = trophies needed to buy (0 = owned from start)
+const CARS = [
+    { name: 'Red Racer',       color: 0xe63946, cabin: 0x222233, shape: 'classic', speed: 70,  price: 0   },
+    { name: 'Blue Bolt',       color: 0x2a7de1, cabin: 0x10223a, shape: 'sporty',  speed: 78,  price: 10  },
+    { name: 'Green Machine',   color: 0x2fbf57, cabin: 0x10331c, shape: 'chunky',  speed: 84,  price: 20  },
+    { name: 'Sunny Speedster', color: 0xf5c518, cabin: 0x3a2e00, shape: 'sporty',  speed: 90,  price: 35  },
+    { name: 'Purple Flash',    color: 0x8b5cf6, cabin: 0x261545, shape: 'classic', speed: 96,  price: 50  },
+    { name: 'Orange Rocket',   color: 0xff7a00, cabin: 0x3a1c00, shape: 'sporty',  speed: 102, price: 70  },
+    { name: 'Pink Panther',    color: 0xff5fa2, cabin: 0x3a1126, shape: 'sporty',  speed: 108, price: 95  },
+    { name: 'Cyan Cyclone',    color: 0x18e0e0, cabin: 0x063a3a, shape: 'sporty',  speed: 114, price: 125 },
+    { name: 'Black Shadow',    color: 0x14141a, cabin: 0x000000, shape: 'sporty',  speed: 122, price: 160 },
+    { name: 'Silver Bullet',   color: 0xd9dce3, cabin: 0x333740, shape: 'sporty',  speed: 130, price: 200 },
+    { name: 'Gold Champion',   color: 0xffd700, cabin: 0x5a4500, shape: 'sporty',  speed: 142, price: 260 },
+];
+
+// ===== CAR PATTERNS / TEXTURES (bought with trophies) =====
+const PATTERNS = [
+    { name: 'Solid',   id: 'none',    emoji: '⬜', price: 0  },
+    { name: 'Stripes', id: 'stripes', emoji: '🏁', price: 15 },
+    { name: 'Spots',   id: 'spots',   emoji: '🔴', price: 20 },
+    { name: 'Stars',   id: 'stars',   emoji: '⭐', price: 25 },
+    { name: 'Flames',  id: 'flames',  emoji: '🔥', price: 40 },
+];
+
+// Draw a pattern onto a canvas and return a texture (or null for plain colour)
+function makePatternTexture(baseColor, patternId) {
+    if (patternId === 'none') return null;
+    const S = 128;
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = S;
+    const ctx = cv.getContext('2d');
+    // base colour fill
+    const r = (baseColor >> 16) & 255, g = (baseColor >> 8) & 255, b = baseColor & 255;
+    ctx.fillStyle = `rgb(${r},${g},${b})`;
+    ctx.fillRect(0, 0, S, S);
+    // accent contrasts with the car colour (white on dark, dark on light)
+    const lum = (r * 0.299 + g * 0.587 + b * 0.114);
+    const accent = lum > 150 ? '#1a1a1a' : '#ffffff';
+    ctx.fillStyle = accent; ctx.strokeStyle = accent;
+
+    if (patternId === 'stripes') {
+        ctx.fillRect(S * 0.40, 0, S * 0.07, S);
+        ctx.fillRect(S * 0.53, 0, S * 0.07, S);
+    } else if (patternId === 'spots') {
+        for (let i = 0; i < 14; i++) {
+            ctx.beginPath();
+            ctx.arc(Math.random() * S, Math.random() * S, 7 + Math.random() * 6, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    } else if (patternId === 'stars') {
+        for (let i = 0; i < 9; i++) star(ctx, Math.random() * S, Math.random() * S, 6 + Math.random() * 6);
+    } else if (patternId === 'flames') {
+        ctx.fillStyle = '#ff7a00';
+        for (let i = 0; i < 6; i++) {
+            const fx = i * (S / 6);
+            ctx.beginPath();
+            ctx.moveTo(fx, S);
+            ctx.quadraticCurveTo(fx + S / 12, S * 0.5, fx + S / 6, S);
+            ctx.fill();
+        }
+        ctx.fillStyle = '#ffd700';
+        for (let i = 0; i < 6; i++) {
+            const fx = i * (S / 6) + S / 12;
+            ctx.beginPath();
+            ctx.moveTo(fx, S);
+            ctx.quadraticCurveTo(fx + S / 20, S * 0.68, fx + S / 12, S);
+            ctx.fill();
+        }
+    }
+    const tex = new THREE.CanvasTexture(cv);
+    return tex;
+}
+function star(ctx, cx, cy, R) {
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+        const ang = Math.PI / 5 * i - Math.PI / 2;
+        const rad = i % 2 === 0 ? R : R * 0.45;
+        ctx[i === 0 ? 'moveTo' : 'lineTo'](cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad);
+    }
+    ctx.closePath(); ctx.fill();
+}
+
+function buildCar(def, patternId) {
+    const car = new THREE.Group();
+    // body size varies by shape
+    let bw = 3, bh = 1.1, bl = 6, cy = 2.0;
+    if (def.shape === 'sporty') { bh = 0.9; bl = 6.6; cy = 1.8; }
+    if (def.shape === 'chunky') { bw = 3.4; bh = 1.5; bl = 5.6; cy = 2.3; }
+    const map = makePatternTexture(def.color, patternId || 'none');
+    const body = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bl),
+        new THREE.MeshLambertMaterial(map ? { map } : { color: def.color }));
+    body.position.y = 1.1; body.castShadow = true;
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(bw - 0.6, 1.1, 3),
+        new THREE.MeshLambertMaterial({ color: def.cabin }));
+    cabin.position.set(0, cy, -0.3); cabin.castShadow = true;
+    car.add(body); car.add(cabin);
+    const wheelGeo = new THREE.CylinderGeometry(0.8, 0.8, 0.6, 12);
+    const wheelMat = new THREE.MeshLambertMaterial({ color: 0x111111 });
+    [[-1.5,-2],[1.5,-2],[-1.5,2],[1.5,2]].forEach(([x,z]) => {
+        const w = new THREE.Mesh(wheelGeo, wheelMat);
+        w.rotation.z = Math.PI / 2;
+        w.position.set(x * (bw / 3), 0.7, z); w.castShadow = true;
+        car.add(w);
+    });
+    return car;
+}
+
+// Saved progress
+let bestLevel   = +(localStorage.getItem('racer_best') || 0);
+let selectedCar = +(localStorage.getItem('racer_car') || 0);
+let trophies    = +(localStorage.getItem('racer_trophies') || 0);
+let selectedPattern = +(localStorage.getItem('racer_pattern') || 0);
+function loadOwned(key, deflt) {
+    try { const a = JSON.parse(localStorage.getItem(key)); return Array.isArray(a) ? a : deflt; }
+    catch (e) { return deflt; }
+}
+let ownedCars     = loadOwned('racer_owned_cars', [0]);      // car indices you own
+let ownedPatterns = loadOwned('racer_owned_patterns', [0]);  // pattern indices you own
+
+function saveTrophies() { localStorage.setItem('racer_trophies', trophies); }
+
+let car = null;
+function setCar(i) {
+    selectedCar = i;
+    localStorage.setItem('racer_car', i);
+    if (car) disposeGroup(car);
+    car = buildCar(CARS[i], PATTERNS[selectedPattern].id);   // player's chosen pattern
+    scene.add(car);
+}
+
+// ===== LEVEL WORLD (rebuilt each race) =====
+let levelGroup = null;
+const cones = [];
+const coins = [];
+
+function disposeGroup(group) {
+    group.traverse(o => {
+        if (o.geometry) o.geometry.dispose();
+        if (o.material) {
+            if (Array.isArray(o.material)) o.material.forEach(m => m.dispose());
+            else o.material.dispose();
+        }
+    });
+    scene.remove(group);
+}
+
+function buildLevel(cfg) {
+    if (levelGroup) disposeGroup(levelGroup);
+    levelGroup = new THREE.Group();
+    cones.length = 0; coins.length = 0;
+    const TRACK = cfg.trackLength;
+
+    // Grass
+    const grass = new THREE.Mesh(
+        new THREE.PlaneGeometry(600, TRACK + 400),
+        new THREE.MeshLambertMaterial({ color: 0x3f9d44 }));
+    grass.rotation.x = -Math.PI / 2;
+    grass.position.z = TRACK / 2;
+    grass.receiveShadow = true;
+    levelGroup.add(grass);
+
+    // Road
+    const road = new THREE.Mesh(
+        new THREE.PlaneGeometry(ROAD_WIDTH * 2, TRACK + 200),
+        new THREE.MeshLambertMaterial({ color: 0x3a3a44 }));
+    road.rotation.x = -Math.PI / 2;
+    road.position.set(0, 0.02, TRACK / 2);
+    road.receiveShadow = true;
+    levelGroup.add(road);
+
+    // Dashed center line
+    const dashMat = new THREE.MeshBasicMaterial({ color: 0xffe14d });
+    for (let z = 0; z < TRACK; z += 14) {
+        const dash = new THREE.Mesh(new THREE.PlaneGeometry(1, 6), dashMat);
+        dash.rotation.x = -Math.PI / 2;
+        dash.position.set(0, 0.05, z);
+        levelGroup.add(dash);
+    }
+
+    // Roadside posts
+    const postMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+    for (let z = 0; z < TRACK; z += 30) {
+        for (const side of [-1, 1]) {
+            const post = new THREE.Mesh(new THREE.BoxGeometry(0.6, 3, 0.6), postMat);
+            post.position.set(side * (ROAD_WIDTH + 2), 1.5, z);
+            post.castShadow = true;
+            levelGroup.add(post);
+        }
+    }
+
+    // Trees
+    const trunkMat = new THREE.MeshLambertMaterial({ color: 0x6b4327 });
+    const leafMat  = new THREE.MeshLambertMaterial({ color: 0x2e7d32 });
+    function tree(x, z) {
+        const g = new THREE.Group();
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.9, 5, 6), trunkMat);
+        trunk.position.y = 2.5; trunk.castShadow = true;
+        const leaves = new THREE.Mesh(new THREE.ConeGeometry(4, 9, 7), leafMat);
+        leaves.position.y = 9; leaves.castShadow = true;
+        g.add(trunk); g.add(leaves);
+        g.position.set(x, 0, z);
+        levelGroup.add(g);
+    }
+    for (let z = 0; z < TRACK; z += 24) {
+        tree(-(ROAD_WIDTH + 10 + Math.random() * 30), z + Math.random() * 10);
+        tree( (ROAD_WIDTH + 10 + Math.random() * 30), z + Math.random() * 10);
+    }
+
+    // Cones
+    const coneMat = new THREE.MeshLambertMaterial({ color: 0xff7a00 });
+    for (let z = 60; z < TRACK - 40; z += cfg.coneSpacing + Math.random() * 14) {
+        const lane = (Math.random() * 2 - 1) * (ROAD_WIDTH - 3);
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(1.1, 2.4, 12), coneMat);
+        cone.position.set(lane, 1.2, z); cone.castShadow = true;
+        levelGroup.add(cone); cones.push(cone);
+    }
+
+    // Coins
+    const coinMat = new THREE.MeshLambertMaterial({ color: 0xffd700, emissive: 0x554400 });
+    for (let z = 80; z < TRACK - 40; z += 80 + Math.random() * 40) {
+        const lane = (Math.random() * 2 - 1) * (ROAD_WIDTH - 3);
+        const coin = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 0.3, 16), coinMat);
+        coin.rotation.x = Math.PI / 2;
+        coin.position.set(lane, 2.2, z); coin.castShadow = true;
+        levelGroup.add(coin); coins.push(coin);
+    }
+
+    // Finish line (checkered) + banner
+    for (let i = 0; i < 12; i++) {
+        for (let j = 0; j < 2; j++) {
+            const c = (i + j) % 2 === 0 ? 0xffffff : 0x111111;
+            const sq = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_WIDTH * 2 / 12, 3),
+                new THREE.MeshBasicMaterial({ color: c }));
+            sq.rotation.x = -Math.PI / 2;
+            sq.position.set(-ROAD_WIDTH + (i + 0.5) * (ROAD_WIDTH * 2 / 12), 0.06, TRACK + j * 3);
+            levelGroup.add(sq);
+        }
+    }
+    const banner = new THREE.Mesh(new THREE.BoxGeometry(ROAD_WIDTH * 2 + 6, 3, 0.5),
+        new THREE.MeshLambertMaterial({ color: 0xff3344 }));
+    banner.position.set(0, 9, TRACK + 1.5);
+    levelGroup.add(banner);
+    for (const side of [-1, 1]) {
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 9, 8),
+            new THREE.MeshLambertMaterial({ color: 0xdddddd }));
+        pole.position.set(side * (ROAD_WIDTH + 2), 4.5, TRACK + 1.5);
+        levelGroup.add(pole);
+    }
+
+    scene.add(levelGroup);
+}
+
+// ===== INPUT =====
+const keys = { left: false, right: false };
+addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT') return;   // don't steer while typing in a box
+    if (e.key === 'ArrowLeft'  || e.key === 'a') { keys.left  = true;  e.preventDefault(); }
+    if (e.key === 'ArrowRight' || e.key === 'd') { keys.right = true;  e.preventDefault(); }
+});
+addEventListener('keyup', e => {
+    if (e.key === 'ArrowLeft'  || e.key === 'a') keys.left  = false;
+    if (e.key === 'ArrowRight' || e.key === 'd') keys.right = false;
+});
+
+// ===== GAME STATE =====
+const gs = {
+    running: false, finished: false,
+    level: 1, track: 700, maxSpeed: 70, baseMax: 70,
+    carX: 0, carZ: 0, speed: 0, steer: 0,
+    timeLeft: 60, hitCooldown: 0,
+    finishCounter: 0, place: 1, totalRacers: 1,
+};
+
+// ===== RIVAL CARS =====
+let rivalGroup = null;
+let rivals = [];
+const RIVAL_COLORS = [0x2a7de1, 0x2fbf57, 0xff7a00, 0x8b5cf6, 0xff5fa2, 0x18e0e0, 0xd9dce3, 0xff3b3b];
+
+function buildRivals(count) {
+    if (rivalGroup) disposeGroup(rivalGroup);
+    rivalGroup = new THREE.Group();
+    rivals = [];
+    for (let i = 0; i < count; i++) {
+        const def = { color: RIVAL_COLORS[i % RIVAL_COLORS.length], cabin: 0x222233, shape: 'classic' };
+        const mesh = buildCar(def);
+        const startX = -12 + (i + 1) * (24 / (count + 1));   // spread across lanes
+        mesh.position.set(startX, 0, 0);
+        rivalGroup.add(mesh);
+        rivals.push({
+            mesh, x: startX, z: 0,
+            speed: 66 + Math.random() * 18,   // 66–84: beatable, faster with better cars
+            targetX: startX, retarget: 0, finished: false,
+        });
+    }
+    scene.add(rivalGroup);
+}
+function clearRivals() {
+    if (rivalGroup) disposeGroup(rivalGroup);
+    rivalGroup = null; rivals = [];
+}
+function ordinal(n) {
+    if (n === 1) return '1st'; if (n === 2) return '2nd'; if (n === 3) return '3rd';
+    return n + 'th';
+}
+
+// ===== UI ELEMENTS =====
+const hud = document.getElementById('hud');
+const progressWrap = document.getElementById('progress-wrap');
+const progressFlag = document.getElementById('progress-flag');
+const timeText = document.getElementById('time-text');
+const speedText = document.getElementById('speed-text');
+const distText = document.getElementById('dist-text');
+const placeText = document.getElementById('place-text');
+const levelText = document.getElementById('level-text');
+const progressBar = document.getElementById('progress-bar');
+const homeScreen = document.getElementById('home');
+const endScreen = document.getElementById('end');
+
+// Build the level-picker grid on the home screen
+const grid = document.getElementById('level-grid');
+function diffEmoji(n) {
+    if (n <= 6)  return '🟢';
+    if (n <= 12) return '🟡';
+    if (n <= 18) return '🟠';
+    return '🔴';
+}
+for (let n = 1; n <= NUM_LEVELS; n++) {
+    const b = document.createElement('button');
+    b.className = 'level-btn';
+    b.innerHTML = `<span class="lv-num">${n}</span><span class="lv-diff">${diffEmoji(n)}</span>`;
+    b.onclick = () => startLevel(n);
+    grid.appendChild(b);
+}
+
+// ===== SHOP (cars + patterns bought with trophies) =====
+const garage = document.getElementById('garage');
+const patternsBox = document.getElementById('patterns');
+const trophyCount = document.getElementById('trophy-count');
+function hex(c) { return '#' + c.toString(16).padStart(6, '0'); }
+
+function flashNo(btn) { btn.classList.add('flash-no'); setTimeout(() => btn.classList.remove('flash-no'), 500); }
+
+function refreshShop() {
+    trophyCount.textContent = trophies;
+    renderGarage();
+    renderPatterns();
+}
+
+function renderGarage() {
+    garage.innerHTML = '';
+    CARS.forEach((def, i) => {
+        const owned = ownedCars.includes(i);
+        const b = document.createElement('button');
+        b.className = 'car-btn' + (owned ? '' : ' locked') + (selectedCar === i ? ' selected' : '');
+        const bolts = '⚡'.repeat(Math.round((def.speed - 64) / 14));
+        const status = owned
+            ? (selectedCar === i ? '✓ Driving' : 'Tap to drive')
+            : `🏆 ${def.price}`;
+        b.innerHTML = `<span class="car-dot" style="background:${hex(def.color)}"></span>` +
+                      `<span class="car-name">${def.name}</span>` +
+                      `<span class="car-speed">${bolts}</span>` +
+                      `<span class="${owned ? 'car-lock' : 'car-price'}">${status}</span>`;
+        b.onclick = () => {
+            if (owned) { setCar(i); refreshShop(); }
+            else if (trophies >= def.price) {                  // buy it!
+                trophies -= def.price; saveTrophies();
+                ownedCars.push(i); localStorage.setItem('racer_owned_cars', JSON.stringify(ownedCars));
+                setCar(i); refreshShop();
+            } else flashNo(b);                                  // not enough trophies
+        };
+        garage.appendChild(b);
+    });
+}
+
+function renderPatterns() {
+    patternsBox.innerHTML = '';
+    PATTERNS.forEach((p, i) => {
+        const owned = ownedPatterns.includes(i);
+        const b = document.createElement('button');
+        b.className = 'car-btn' + (owned ? '' : ' locked') + (selectedPattern === i ? ' selected' : '');
+        const status = owned
+            ? (selectedPattern === i ? '✓ On car' : 'Tap to use')
+            : `🏆 ${p.price}`;
+        b.innerHTML = `<span class="car-emoji">${p.emoji}</span>` +
+                      `<span class="car-name">${p.name}</span>` +
+                      `<span class="${owned ? 'car-lock' : 'car-price'}">${status}</span>`;
+        b.onclick = () => {
+            if (owned) { setPattern(i); refreshShop(); }
+            else if (trophies >= p.price) {
+                trophies -= p.price; saveTrophies();
+                ownedPatterns.push(i); localStorage.setItem('racer_owned_patterns', JSON.stringify(ownedPatterns));
+                setPattern(i); refreshShop();
+            } else flashNo(b);
+        };
+        patternsBox.appendChild(b);
+    });
+}
+
+function setPattern(i) {
+    selectedPattern = i;
+    localStorage.setItem('racer_pattern', i);
+    setCar(selectedCar);   // rebuild the car with the new pattern
+}
+
+function showHUD(show) {
+    hud.classList.toggle('hidden', !show);
+    progressWrap.classList.toggle('hidden', !show);
+    progressFlag.classList.toggle('hidden', !show);
+}
+
+function startLevel(n) {
+    const cfg = levelConfig(n);
+    // Track length from the meters box (falls back to the level's default)
+    let meters = parseInt(document.getElementById('meters-input').value, 10);
+    if (!Number.isFinite(meters)) meters = cfg.trackLength;
+    meters = Math.max(200, Math.min(9000, meters));
+    cfg.trackLength = meters;
+
+    // Number of rivals
+    let nRivals = parseInt(document.getElementById('rivals-input').value, 10);
+    if (!Number.isFinite(nRivals)) nRivals = 0;
+    nRivals = Math.max(0, Math.min(2000, nRivals));
+
+    buildLevel(cfg);
+    buildRivals(nRivals);
+
+    gs.level = n; gs.track = cfg.trackLength;
+    gs.timeLeft = Math.round(meters / 35 + 15);   // generous time for any length
+    gs.running = true; gs.finished = false;
+    gs.carX = 0; gs.carZ = 0; gs.speed = 0; gs.steer = 0; gs.hitCooldown = 0;
+    gs.baseMax = CARS[selectedCar].speed;   // each car has its own top speed
+    gs.maxSpeed = gs.baseMax;
+    gs.finishCounter = 0; gs.place = 1; gs.totalRacers = nRivals + 1;
+    levelText.textContent = `Level ${n} • ${meters}m • ${nRivals} rivals`;
+    homeScreen.classList.add('hidden');
+    endScreen.classList.add('hidden');
+    showHUD(true);
+}
+
+function goHome() {
+    gs.running = false; gs.finished = false;
+    clearRivals();
+    showHUD(false);
+    refreshShop();   // update trophy count + shop after a race
+    endScreen.classList.add('hidden');
+    homeScreen.classList.remove('hidden');
+}
+
+function endGame(reason) {   // reason: 'finish' or 'timeout'
+    gs.running = false; gs.finished = true;
+    showHUD(false);
+    const isLast = gs.level >= NUM_LEVELS;
+    const won = reason === 'finish' && gs.place === 1;
+
+    // On a 1st-place win: record level progress + award trophies
+    let earned = 0;
+    if (won) {
+        if (gs.level > bestLevel) {
+            bestLevel = gs.level;
+            localStorage.setItem('racer_best', bestLevel);
+        }
+        // more trophies for higher levels and more rivals (rivals capped so it stays fair)
+        earned = 3 + gs.level + Math.min(gs.totalRacers - 1, 10);
+        trophies += earned; saveTrophies();
+        refreshShop();
+    }
+
+    let title, msg;
+    if (won) {
+        title = '🏆 1st Place!';
+        msg = (gs.totalRacers > 1
+            ? `You beat all ${gs.totalRacers - 1} rivals on Level ${gs.level}! `
+            : `You finished Level ${gs.level}! `)
+            + `You earned 🏆 ${earned} trophies! `
+            + (isLast ? `And that's the LAST level — you're a Speed Racer champion! 🎉🏆` : `Spend them in the shop! 🎉`);
+    } else if (reason === 'finish') {
+        title = `🏁 ${ordinal(gs.place)} Place`;
+        msg = `You came in ${ordinal(gs.place)} out of ${gs.totalRacers} racers. ` +
+              `Try a faster car from the Garage, or practice to win 1st!`;
+    } else {
+        title = '⏰ Time\'s Up!';
+        msg = `You got ${Math.round(gs.carZ / gs.track * 100)}% of the way on Level ${gs.level}. Try again!`;
+    }
+    document.getElementById('end-title').textContent = title;
+    document.getElementById('end-msg').textContent = msg;
+    // Offer "Next Level" only after a winning race that isn't the last level
+    document.getElementById('next-btn').style.display = (won && !isLast) ? '' : 'none';
+    document.getElementById('retry-btn').textContent = won ? 'PLAY AGAIN' : 'RACE AGAIN';
+    endScreen.classList.remove('hidden');
+}
+
+document.getElementById('next-btn').onclick  = () => startLevel(Math.min(NUM_LEVELS, gs.level + 1));
+document.getElementById('retry-btn').onclick = () => startLevel(gs.level);
+document.getElementById('home-btn').onclick  = goHome;
+
+// ===== MAIN LOOP =====
+let last = performance.now();
+function animate(now) {
+    requestAnimationFrame(animate);
+    const dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+
+    coins.forEach(c => { if (c.visible) c.rotation.z += dt * 4; });
+
+    if (gs.running) {
+        // Smooth steering from arrow keys (negated so screen left/right matches keys)
+        const target = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
+        gs.steer += (target - gs.steer) * Math.min(1, dt * 10);
+
+        // Speed up toward max
+        gs.speed += (gs.maxSpeed - gs.speed) * dt * 1.5;
+
+        // Steer sideways
+        gs.carX += gs.steer * dt * 28;
+        const limit = ROAD_WIDTH + 6;
+        gs.carX = Math.max(-limit, Math.min(limit, gs.carX));
+
+        // Off-road slowdown
+        const offRoad = Math.abs(gs.carX) > ROAD_WIDTH;
+        gs.maxSpeed = offRoad ? gs.baseMax * 0.45 : gs.baseMax;
+
+        // Forward
+        gs.carZ += gs.speed * dt;
+
+        // Move the rival cars
+        rivals.forEach(r => {
+            if (r.finished) return;
+            // pick a new lane to aim for every couple of seconds
+            r.retarget -= dt;
+            if (r.retarget <= 0) { r.targetX = (Math.random() * 2 - 1) * 15; r.retarget = 1 + Math.random() * 2; }
+            // swerve away from cones just ahead
+            cones.forEach(c => {
+                if (!c.visible) return;
+                const dz = c.position.z - r.z;
+                if (dz > 0 && dz < 14 && Math.abs(c.position.x - r.x) < 3)
+                    r.targetX = c.position.x > r.x ? r.x - 7 : r.x + 7;
+            });
+            r.targetX = Math.max(-15, Math.min(15, r.targetX));
+            r.x += (r.targetX - r.x) * Math.min(1, dt * 3);
+            r.z += r.speed * dt;
+            r.mesh.position.set(r.x, 0, r.z);
+            r.mesh.rotation.y = (r.x - r.targetX) * 0.04;
+            if (r.z >= gs.track) { r.finished = true; r.z = gs.track; }
+        });
+
+        // Timer
+        gs.timeLeft -= dt;
+        if (gs.timeLeft <= 0) { gs.timeLeft = 0; endGame('timeout'); }
+
+        // Cone hits
+        if (gs.hitCooldown > 0) gs.hitCooldown -= dt;
+        cones.forEach(c => {
+            if (!c.visible) return;
+            if (Math.abs(c.position.z - gs.carZ) < 3.5 && Math.abs(c.position.x - gs.carX) < 2.6) {
+                c.visible = false;
+                gs.speed *= 0.35;
+                gs.timeLeft -= 1.5;
+                gs.hitCooldown = 0.4;
+            }
+        });
+
+        // Coin pickups
+        coins.forEach(c => {
+            if (!c.visible) return;
+            if (Math.abs(c.position.z - gs.carZ) < 3.5 && Math.abs(c.position.x - gs.carX) < 2.8) {
+                c.visible = false;
+                gs.timeLeft += 3;
+            }
+        });
+
+        // Player crossed the finish — work out the placing
+        if (gs.carZ >= gs.track && !gs.finished) {
+            gs.place = rivals.filter(r => r.finished).length + 1;
+            endGame('finish');
+        }
+    }
+
+    // Place car
+    car.position.set(gs.carX, gs.hitCooldown > 0 ? Math.sin(now * 0.05) * 0.3 : 0, gs.carZ);
+    car.rotation.y = -gs.steer * 0.35 * (gs.running ? 1 : 0);
+
+    // Chase camera
+    const camTargetX = gs.carX * 0.6;
+    camera.position.x += (camTargetX - camera.position.x) * 0.1;
+    camera.position.y = 9;
+    camera.position.z = gs.carZ - 16;
+    camera.lookAt(gs.carX * 0.5, 2, gs.carZ + 14);
+
+    // HUD
+    if (gs.running) {
+        timeText.textContent = Math.ceil(gs.timeLeft);
+        timeText.style.color = gs.timeLeft < 10 ? '#ff5555' : '#ffd700';
+        speedText.textContent = Math.round(gs.speed) + (Math.abs(gs.carX) > ROAD_WIDTH ? ' 🌿' : '');
+        const pct = Math.min(100, Math.round(gs.carZ / gs.track * 100));
+        distText.textContent = pct + '%';
+        progressBar.style.width = pct + '%';
+        // live placement: how many cars are ahead of you right now
+        if (gs.totalRacers > 1) {
+            const ahead = rivals.filter(r => r.z > gs.carZ).length;
+            const place = ahead + 1;
+            placeText.style.display = '';
+            placeText.textContent = `🏁 ${ordinal(place)} / ${gs.totalRacers}`;
+            placeText.style.color = place === 1 ? '#7dff9e' : '#ff9e9e';
+        } else {
+            placeText.style.display = 'none';
+        }
+    }
+
+    renderer.render(scene, camera);
+}
+
+// Start camera so something shows behind the home screen
+camera.position.set(0, 9, -16);
+camera.lookAt(0, 2, 14);
+// safety: only drive a car/pattern you actually own
+if (!ownedCars.includes(selectedCar)) selectedCar = 0;
+if (!ownedPatterns.includes(selectedPattern)) selectedPattern = 0;
+setCar(selectedCar);          // place the chosen car
+refreshShop();                // fill trophy count + garage + patterns
+buildLevel(levelConfig(1));   // a track to look at on the home screen
+requestAnimationFrame(animate);
+
+addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>
